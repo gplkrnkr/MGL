@@ -10,6 +10,7 @@ import type {
   DigilockerStatus,
   Document,
   EmployerProfile,
+  GulfReadiness,
   Job,
   Profile,
   RecentRegistration,
@@ -104,6 +105,12 @@ export const uploadDocument = (docType: string, file: File) => {
 }
 
 // ---- Resume (worker) ----
+
+export const getGulfReadiness = () =>
+  http.get<GulfReadiness>('/api/profile/me/gulf-readiness').then((r) => r.data)
+
+export const saveGulfReadiness = (done: string[]) =>
+  http.put<GulfReadiness>('/api/profile/me/gulf-readiness', { done }).then((r) => r.data)
 
 export const uploadResume = (file: File) => {
   const form = new FormData()

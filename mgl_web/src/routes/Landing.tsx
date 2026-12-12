@@ -29,12 +29,6 @@ const modules = [
     label: 'AI Matching Engine',
     description: 'Matches workers to job requirements automatically.',
   },
-  {
-    to: '/demo/gcc-overseas',
-    icon: '✈️',
-    label: 'GCC Overseas',
-    description: 'Document readiness tracker for Gulf-country migration.',
-  },
 ]
 
 export function Landing() {
@@ -68,14 +62,21 @@ export function Landing() {
           </Card>
         </div>
 
+        <p className="text-sm text-text-muted text-center mb-2">
+          Planning to work in the Gulf?{' '}
+          <Link to="/worker/gulf-readiness" className="text-primary font-semibold">
+            Check your job readiness
+          </Link>
+        </p>
+        <p className="text-sm text-text-muted text-center mb-8">
+          Field agent?{' '}
+          <Link to="/agent/login" className="text-primary font-semibold">
+            Sign in to register workers
+          </Link>
+        </p>
+
         {showPreviews && (
           <>
-            <p className="text-sm text-text-muted text-center mb-8">
-              Field agent?{' '}
-              <Link to="/agent/login" className="text-primary font-semibold">
-                Sign in to register workers
-              </Link>
-            </p>
 
             <h2 className="text-lg font-bold text-text mb-1">Explore where we're headed</h2>
             <p className="text-sm text-text-muted mb-4">
