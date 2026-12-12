@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { WrongRoleError } from '../lib/roleError'
 import { Button } from './ui/Button'
 
 export function WorkerRoute({ children }: { children: ReactNode }) {
   const { profile, loading } = useAuth()
+  const { pathname, search } = useLocation()
   if (loading) return <CenteredLoading />
-  if (!profile) return <Navigate to="/login" replace />
+  // Come back to this page after signing in (WorkerLogin reads ?next=).
+  if (!profile) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />
   // One number, one role: employers don't get the worker pages.
   if (profile.isEmployer) return <WrongRole registeredAs="employer" />
   return <>{children}</>
