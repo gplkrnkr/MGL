@@ -103,6 +103,16 @@ export const uploadDocument = (docType: string, file: File) => {
   return http.post<Document>('/api/documents', form).then((r) => r.data)
 }
 
+// ---- Resume (worker) ----
+
+export const uploadResume = (file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  return http.post<Profile>('/api/profile/me/resume', form).then((r) => r.data)
+}
+
+export const deleteResume = () => http.delete<Profile>('/api/profile/me/resume').then((r) => r.data)
+
 // ---- Jobs (public / worker) ----
 
 export const listJobs = () => http.get<Job[]>('/api/jobs').then((r) => r.data)

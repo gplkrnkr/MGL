@@ -35,6 +35,10 @@ export interface Profile {
   isAgent: boolean
   /** True when a field agent registered this worker on their behalf. */
   registeredByAgent: boolean
+  /** Signed download link to the worker's resume (PDF or .docx), or null if none. */
+  resumeUrl?: string | null
+  resumeFileName?: string | null
+  resumeUploadedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -78,6 +82,8 @@ export interface Applicant {
   phone: string
   skills: string[]
   verificationStatus: Profile['verificationStatus']
+  resumeUrl?: string | null
+  resumeFileName?: string | null
 }
 
 export interface EmployerProfile {
