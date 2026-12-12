@@ -35,6 +35,8 @@ export interface Profile {
   isAgent: boolean
   /** True when a field agent registered this worker on their behalf. */
   registeredByAgent: boolean
+  /** "Let employers find me": opted in to employer worker search. Off by default. */
+  discoverable?: boolean
   /** Signed download link to the worker's resume (PDF or .docx), or null if none. */
   resumeUrl?: string | null
   resumeFileName?: string | null
@@ -104,6 +106,21 @@ export interface RecentRegistration {
   skill: string | null
   locationState: string | null
   verificationStatus: Profile['verificationStatus']
+}
+
+export interface GulfReadinessItem {
+  key: string
+  label: string
+  required: boolean
+  typicalTime: string
+  done: boolean
+}
+
+export interface GulfReadiness {
+  items: GulfReadinessItem[]
+  /** 0-100; required items count double. Worked out by the server. */
+  score: number
+  updatedAt: string | null
 }
 
 export interface WorkerSearchResult {

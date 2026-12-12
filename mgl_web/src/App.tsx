@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { pageTitle } from './lib/pageTitles'
 import { Landing } from './routes/Landing'
 import { WorkerLogin } from './routes/worker/WorkerLogin'
@@ -8,6 +8,7 @@ import { JobDetail } from './routes/worker/JobDetail'
 import { MyApplications } from './routes/worker/MyApplications'
 import { WorkerProfile } from './routes/worker/WorkerProfile'
 import { DigilockerResult } from './routes/worker/DigilockerResult'
+import { GulfReadiness } from './routes/worker/GulfReadiness'
 import { EmployerLogin } from './routes/employer/EmployerLogin'
 import { Dashboard } from './routes/employer/Dashboard'
 import { JobForm } from './routes/employer/JobForm'
@@ -25,7 +26,6 @@ import { AgentAppDemo } from './routes/demo/AgentAppDemo'
 import { FraudDetectionDemo } from './routes/demo/FraudDetectionDemo'
 import { GovtDashboardDemo } from './routes/demo/GovtDashboardDemo'
 import { AiMatchingDemo } from './routes/demo/AiMatchingDemo'
-import { GccOverseasDemo } from './routes/demo/GccOverseasDemo'
 
 function DocumentTitle() {
   const { pathname } = useLocation()
@@ -61,6 +61,14 @@ export default function App() {
         element={
           <WorkerRoute>
             <WorkerProfile />
+          </WorkerRoute>
+        }
+      />
+      <Route
+        path="/worker/gulf-readiness"
+        element={
+          <WorkerRoute>
+            <GulfReadiness />
           </WorkerRoute>
         }
       />
@@ -160,7 +168,8 @@ export default function App() {
       <Route path="/demo/fraud-detection" element={<FraudDetectionDemo />} />
       <Route path="/demo/govt-dashboard" element={<GovtDashboardDemo />} />
       <Route path="/demo/ai-matching" element={<AiMatchingDemo />} />
-      <Route path="/demo/gcc-overseas" element={<GccOverseasDemo />} />
+      {/* The old GCC demo is now the real worker checklist. */}
+      <Route path="/demo/gcc-overseas" element={<Navigate to="/worker/gulf-readiness" replace />} />
 
       <Route path="*" element={<NotFound />} />
       </Routes>

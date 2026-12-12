@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
 import { getEmployerProfile, searchWorkers, updateEmployerProfile } from '../../api/client'
 import { PortalLayout } from '../../components/PortalLayout'
 import { Badge } from '../../components/ui/Badge'
@@ -9,7 +8,6 @@ import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Field } from '../../components/ui/Field'
 import { TextField } from '../../components/ui/TextField'
-import { showPreviews } from '../../lib/config'
 import { employerNavItems } from './nav'
 
 type Tab = 'search' | 'company'
@@ -80,7 +78,10 @@ function SearchWorkersTab() {
         ))}
       </div>
       {hasSearched && searchMutation.data && searchMutation.data.length === 0 && (
-        <p className="text-text-muted">No workers match those filters.</p>
+        <p className="text-text-muted">
+          No workers match those filters yet. Workers appear here once they choose to be found by
+          employers.
+        </p>
       )}
       {!hasSearched && (
         <p className="text-text-muted">Search by skill or location to browse the worker pool.</p>
@@ -205,17 +206,17 @@ export function CompanyProfile() {
   )
 }
 
-/** /employer/workers: worker search (preview) next to the company profile. */
+/** /employer/workers: worker search next to the company profile. */
 export function EmployerPortal() {
   const [tab, setTab] = useState<Tab>('search')
-
-  // Worker search isn't live yet; without previews this page is just the company profile.
-  if (!showPreviews) return <Navigate to="/employer/company" replace />
 
   return (
     <PortalLayout title="Hire workers" homeTo="/employer" navItems={employerNavItems}>
       <h1 className="text-2xl font-bold text-text mb-1">Employer Portal</h1>
-      <p className="text-text-muted mb-4">Search real workers and manage your company profile.</p>
+      <p className="text-text-muted mb-4">
+        Search workers who have chosen to be found by employers. You see their name, skills, town
+        and MGL ID; their phone number stays private.
+      </p>
 
       <div className="flex gap-2 mb-4">
         <button

@@ -1,0 +1,139 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { apiErrorMessage, getGulfReadiness, saveGulfReadiness } from '../../api/client'
+import { PortalLayout } from '../../components/PortalLayout'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { ErrorBanner } from '../../components/ui/ErrorBanner'
+import { readinessScore } from '../../lib/gulfReadiness'
+import { workerNavItems } from './nav'
+
+/** /worker/gulf-readiness: the worker ticks off documents for a Gulf (GCC) job and saves it. */
+export function GulfReadiness() {
+  const queryClient = useQueryClient()
+  const query = useQuery({ queryKey: ['gulf-readiness'], queryFn: getGulfReadiness })
+  const [done, setDone] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (query.data) setDone(new Set(query.data.items.filter((i) => i.done).map((i) => i.key)))
+  }, [query.data])
+
+  const saveMutation = useMutation({
+    mutationFn: () => saveGulfReadiness([...done]),
+    onSuccess: (data) => queryClient.setQueryData(['gulf-readiness'], data),
+  })
+
+  const toggle = (key: string) => {
+    saveMutation.reset()
+    setDone((current) => {
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const items = query.data?.items ?? []
+  const score = readinessScore(items, done)
+  const savedDone = new Set(items.filter((i) => i.done).map((i) => i.key))
+  const unsaved = items.some((i) => done.has(i.key) !== savedDone.has(i.key))
+  const missingRequired = items.filter((i) => i.required && !done.has(i.key))
+  const missingOptional = items.filter((i) => !i.required && !done.has(i.key))
+
+  return (
+    <PortalLayout title="Find work" homeTo="/jobs" navItems={workerNavItems}>
+      <h1 className="text-2xl font-bold text-text mb-1">Gulf job readiness</h1>
+      <p className="text-text-muted mb-4 max-w-xl">
+        Planning to work in the Gulf (UAE, Saudi Arabia, Qatar, Oman, Kuwait or Bahrain)? Tick the
+        documents you already have. We save your list so you can come back to it.
+      </p>
+
+      {query.isPending && <p className="text-text-muted">Loading your checklist…</p>}
+      {query.isError && (
+        <ErrorBanner message={apiErrorMessage(query.error, "Couldn't load your checklist. Try again.")} />
+      )}
+
+      {query.data && (
+        <div className="max-w-xl flex flex-col gap-4">
+          <Card className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <span className="font-semibold text-text">Readiness score</span>
+              <span className="text-3xl font-bold text-primary" data-testid="gulf-score">
+                {score}%
+              </span>
+            </div>
+            <div
+              className="h-2 rounded-full bg-page overflow-hidden"
+              role="progressbar"
+              aria-label="Gulf readiness"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={score}
+            >
+              <div className="h-full bg-primary transition-all" style={{ width: `${score}%` }} />
+            </div>
+            {query.data.updatedAt && !unsaved && (
+              <span className="text-xs text-text-muted">
+                Saved {new Date(query.data.updatedAt).toLocaleDateString()}
+              </span>
+            )}
+          </Card>
+
+          <div className="flex flex-col gap-2">
+            {items.map((item) => (
+              <Card key={item.key} className="flex items-center justify-between gap-3">
+                <label className="flex items-center gap-3 flex-1 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5"
+                    checked={done.has(item.key)}
+                    onChange={() => toggle(item.key)}
+                  />
+                  <span>
+                    <span className="font-semibold text-text block">{item.label}</span>
+                    <span className="text-sm text-text-muted">Usually takes {item.typicalTime.toLowerCase()}</span>
+                  </span>
+                </label>
+                <span className={`text-xs font-semibold ${item.required ? 'text-warning' : 'text-text-muted'}`}>
+                  {item.required ? 'Required' : 'Helpful'}
+                </span>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="text-sm flex flex-col gap-1">
+            <span className="font-semibold text-text">Next steps</span>
+            {missingRequired.length === 0 ? (
+              <span className="text-text-muted">
+                You have every required document.
+                {missingOptional.length > 0 &&
+                  ` To stand out, also get: ${missingOptional.map((i) => i.label.toLowerCase()).join(', ')}.`}
+              </span>
+            ) : (
+              <ul className="list-disc pl-5 text-text-muted">
+                {missingRequired.map((item) => (
+                  <li key={item.key}>
+                    {item.label} (usually {item.typicalTime.toLowerCase()})
+                  </li>
+                ))}
+              </ul>
+            )}
+            {missingRequired.length > 1 && (
+              <span className="text-text-muted">You can work on these at the same time.</span>
+            )}
+          </Card>
+
+          <div className="flex items-center gap-3">
+            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !unsaved}>
+              {saveMutation.isPending ? 'Saving…' : 'Save'}
+            </Button>
+            {saveMutation.isSuccess && !unsaved && <span className="text-sm text-success">Saved.</span>}
+          </div>
+          {saveMutation.isError && (
+            <ErrorBanner message={apiErrorMessage(saveMutation.error, "Couldn't save your checklist. Try again.")} />
+          )}
+        </div>
+      )}
+    </PortalLayout>
+  )
+}

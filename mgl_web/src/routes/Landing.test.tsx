@@ -22,5 +22,13 @@ describe('Landing', () => {
       'href',
       '/employer/login',
     )
+    expect(screen.getByRole('link', { name: /check your job readiness/i })).toHaveAttribute(
+      'href',
+      '/worker/gulf-readiness',
+    )
+    expect(screen.getByRole('link', { name: /sign in to register workers/i })).toHaveAttribute(
+      'href',
+      '/agent/login',
+    )
   })
 })

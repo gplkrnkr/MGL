@@ -10,6 +10,7 @@ const TITLES: [pattern: string, title: string][] = [
   ['/applications', 'My applications'],
   ['/profile', 'My profile'],
   ['/worker/verify/digilocker', 'Aadhaar verification'],
+  ['/worker/gulf-readiness', 'Gulf job readiness'],
   ['/employer/login', 'Employer sign in'],
   ['/employer/jobs/new', 'Post a job'],
   ['/employer/jobs/:jobId/applicants', 'Applicants'],
