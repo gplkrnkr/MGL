@@ -6,6 +6,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import type { Application } from '../../api/types'
+import { fileHref } from '../../lib/resume'
 import { employerNavItems } from './nav'
 
 const STATUS_OPTIONS: Application['status'][] = ['under_review', 'accepted', 'rejected']
@@ -48,6 +49,15 @@ export function JobApplicants() {
               </p>
               {applicant.skills.length > 0 && (
                 <p className="text-sm text-text-muted">{applicant.skills.join(', ')}</p>
+              )}
+              {applicant.resumeUrl && (
+                <a
+                  href={fileHref(applicant.resumeUrl)}
+                  download={applicant.resumeFileName ?? true}
+                  className="text-sm font-semibold text-primary underline"
+                >
+                  Download resume
+                </a>
               )}
             </div>
             <div className="flex items-center gap-2">

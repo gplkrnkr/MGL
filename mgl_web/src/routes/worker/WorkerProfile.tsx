@@ -10,6 +10,7 @@ import {
 } from '../../api/client'
 import { DigilockerVerify } from '../../components/DigilockerVerify'
 import { PortalLayout } from '../../components/PortalLayout'
+import { ResumeCard } from '../../components/ResumeCard'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -153,6 +154,7 @@ export function WorkerProfile() {
           {saveMutation.isSuccess && <p className="text-sm text-success">Saved.</p>}
           {saveMutation.isError && <ErrorBanner message="Couldn't save your profile. Try again." />}
         </Card>
+        <ResumeCard />
       </PortalLayout>
     )
   }
