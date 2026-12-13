@@ -46,6 +46,7 @@ function DocumentTitle() {
       document.title = title
     }
     window.mglAnalytics?.pageView(pathname, title)
+    window.mglChat?.route(pathname)
   }, [pathname])
   return null
 }
