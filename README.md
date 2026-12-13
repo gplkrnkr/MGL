@@ -48,9 +48,16 @@ time to time, keeping the last few for rollback.
 Merging a pull request doesn't deploy anything: the steps above are the deploy. The Vercel check
 on pull requests is left over from the old setup (see History) and fails on every PR; ignore it.
 
-The nginx config in `deploy/nginx/` goes to `/etc/nginx/sites-available/mygrandlabour` and
-`/etc/nginx/snippets/mgl-web-headers.conf`. Run `sudo nginx -t && sudo systemctl reload nginx` after
-changing it.
+The nginx config in `deploy/nginx/` is the whole of what runs on the server, HTTPS included:
+`mygrandlabour.conf` and `mgl-app.conf` go to `/etc/nginx/sites-available/mygrandlabour` and
+`/etc/nginx/sites-available/mgl-app`; `mgl-web-headers.conf` and `mgl-job-pages.conf` go to
+`/etc/nginx/snippets/`. Back up the live files, copy the new ones over, then run
+`sudo nginx -t && sudo systemctl reload nginx` (if the test fails, put the backups back).
+
+`/jobs`, `/jobs/<id>` and `/sitemap.xml` come from the backend (mgl_backend `app/seo_pages.py` and
+`app/routers/seo.py`), which reads this site's `index.html` through a read-only mount of `/var/www`
+(`WEB_ROOT=/var/www` in the backend's `.env`). Deploy the backend and the website before an nginx
+change that sends pages there.
 
 ## History
 

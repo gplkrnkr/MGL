@@ -16,6 +16,21 @@
       content="My Grand Labour connects local workers with job opportunities and lets employers post jobs and review applicants."
     />
     <title>My Grand Labour</title>
+    <!-- Link previews. The job pages get their own title, description and URL from the server
+         (mgl_backend app/seo_pages.py), which replaces these. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="My Grand Labour" />
+    <meta property="og:title" content="My Grand Labour: Jobs and a verified work ID for India's workers" />
+    <meta
+      property="og:description"
+      content="Find jobs near you or hire workers for your site. Free for workers."
+    />
+    <meta property="og:image" content="https://mygrandlabour.com/og-image-2.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_IN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://mygrandlabour.com/og-image-2.jpg" />
     <!-- Before the app, which calls window.mglAnalytics on each route. -->
     <script defer src="/analytics.js"></script>
   </head>

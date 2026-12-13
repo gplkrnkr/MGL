@@ -34,7 +34,9 @@ export function JobsLayout({ children }: { children: ReactNode }) {
   )
   return (
     <PublicLayout actions={actions}>
-      <div className="py-6">{children}</div>
+      {/* Tall enough that the footer starts below the fold, so it doesn't jump down when the jobs
+          load (Lighthouse measured CLS 0.08-0.12 from that shift). */}
+      <div className="py-6 min-h-[70vh]">{children}</div>
     </PublicLayout>
   )
 }

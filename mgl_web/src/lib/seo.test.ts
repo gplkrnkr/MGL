@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jobPageHead, jobPostingJsonLd } from './seo'
+import { descriptionHtml, jobPageHead, jobPostingJsonLd } from './seo'
 import { safeNext } from './next'
 import type { Job } from '../api/types'
 
@@ -25,7 +25,8 @@ describe('jobPostingJsonLd', () => {
     const ld = jobPostingJsonLd(job) as Record<string, any>
     expect(ld['@type']).toBe('JobPosting')
     expect(ld.title).toBe(job.title)
-    expect(ld.description).toBe(job.description)
+    expect(ld.description).toBe('<p>Brick and block work for a residential tower.</p>')
+    expect(ld.identifier).toEqual({ '@type': 'PropertyValue', name: 'Sunrise Builders', value: 'j1' })
     expect(ld.datePosted).toBe('2026-11-21')
     expect(ld.hiringOrganization).toEqual({ '@type': 'Organization', name: 'Sunrise Builders' })
     expect(ld.jobLocation.address.addressCountry).toBe('IN')
@@ -66,6 +67,47 @@ describe('jobPageHead', () => {
   it('noindexes sample and closed jobs', () => {
     expect(jobPageHead({ ...job, isSample: true }).robots).toBe('noindex')
     expect(jobPageHead({ ...job, status: 'closed' }).robots).toBe('noindex')
+  })
+})
+
+// The same job as mgl_backend tests/test_seo_pages.py: the server's tags must match these.
+describe('matches the server-rendered tags', () => {
+  const welder = {
+    ...job,
+    id: 'job-1',
+    title: 'Welder for steel fabrication',
+    description: 'Arc welding on site.\nOwn tools a plus.\n\nShift 8am-5pm.',
+    location: 'Peenya, Bengaluru',
+    wageMin: 850,
+    wageMax: 1100,
+    employerName: 'Shree Steel',
+    createdAt: '2026-12-01T00:00:00Z',
+  } as Job
+
+  it('builds the same JobPosting', () => {
+    const ld = jobPostingJsonLd(welder) as Record<string, any>
+    expect(ld.description).toBe('<p>Arc welding on site.<br>Own tools a plus.</p><p>Shift 8am-5pm.</p>')
+    expect(ld.identifier).toEqual({ '@type': 'PropertyValue', name: 'Shree Steel', value: 'job-1' })
+    expect(ld.datePosted).toBe('2026-12-01')
+    expect(ld.baseSalary.value).toEqual({
+      '@type': 'QuantitativeValue',
+      minValue: 850,
+      maxValue: 1100,
+      unitText: 'DAY',
+    })
+  })
+
+  it('builds the same title and description, with Indian digit grouping', () => {
+    const head = jobPageHead({ ...welder, wageMin: 100000, wageMax: 125000, wagePeriod: 'monthly' })
+    expect(head.title).toBe('Welder for steel fabrication in Peenya, Bengaluru · My Grand Labour')
+    expect(head.description).toBe(
+      'Welder for steel fabrication in Peenya, Bengaluru. ₹1,00,000–1,25,000 per month. ' +
+        'View the job and apply on My Grand Labour.',
+    )
+  })
+
+  it('escapes the description the same way', () => {
+    expect(descriptionHtml('a < b & c\n\n<script>')).toBe('<p>a &lt; b &amp; c</p><p>&lt;script&gt;</p>')
   })
 })
 
