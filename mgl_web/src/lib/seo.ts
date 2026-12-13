@@ -14,6 +14,10 @@ export interface PageHead {
 }
 
 const MARK = 'data-page-head'
+/** Tags the server put in for this URL (mgl_backend app/seo_pages.py, for /jobs and /jobs/<id>). */
+const SERVER_MARK = 'data-server-head'
+/** The site-wide description, kept on the tag while the server has replaced its content. */
+const DEFAULT_DESCRIPTION = 'data-default-content'
 
 function addElement(tag: string, attrs: Record<string, string>, text?: string) {
   const el = document.createElement(tag)
@@ -24,6 +28,22 @@ function addElement(tag: string, attrs: Record<string, string>, text?: string) {
 }
 
 /**
+ * Removes the tags the server added for the page first loaded, and puts back the site-wide
+ * description. Called on every route change, so a job's canonical URL, "noindex" or job markup
+ * never stays on the next page.
+ */
+export function clearServerHead() {
+  document.head.querySelectorAll(`[${SERVER_MARK}]`).forEach((el) => el.remove())
+  const descriptionMeta = document.head.querySelector<HTMLMetaElement>(
+    `meta[name="description"][${DEFAULT_DESCRIPTION}]`,
+  )
+  if (descriptionMeta) {
+    descriptionMeta.content = descriptionMeta.getAttribute(DEFAULT_DESCRIPTION) ?? ''
+    descriptionMeta.removeAttribute(DEFAULT_DESCRIPTION)
+  }
+}
+
+/**
  * Sets this page's title, description, canonical URL, robots and JSON-LD, and removes them again
  * when the page goes away, so a sample job's "noindex" never leaks onto the next page.
  */
@@ -31,6 +51,8 @@ export function usePageHead(head: PageHead | null) {
   const key = JSON.stringify(head)
   useEffect(() => {
     if (!head) return
+    // Replace what the server put in for this URL rather than adding second copies.
+    clearServerHead()
     const previousTitle = document.title
     if (head.title) document.title = head.title
     // index.html already has a generic description: update it rather than add a second one.
@@ -61,9 +83,30 @@ export function usePageHead(head: PageHead | null) {
  * Google for Jobs markup (schema.org JobPosting), or null when the job must not have any:
  * sample jobs (Google forbids markup for jobs that don't exist), closed jobs (expired postings
  * must lose their markup), and jobs missing Google's required employer name or a description
- * that differs from the title. directApply is left out: applying needs a sign-in and a second
+ * that differs from the title. The server builds the same markup for the first page load
+ * (mgl_backend app/seo_pages.py): keep the two in step. directApply is left out: applying needs a sign-in and a second
  * click, which Google doesn't count as direct apply.
  */
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#x27;',
+}
+
+/** The employer's plain-text description as HTML paragraphs, which Google for Jobs expects. */
+export function descriptionHtml(text: string): string {
+  const escape = (s: string) => s.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c])
+  return text
+    .trim()
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${p.split(/\r?\n/).map((line) => escape(line.trim())).join('<br>')}</p>`)
+    .join('')
+}
+
 export function jobPostingJsonLd(job: Job, siteUrl: string = SITE_URL): object | null {
   const employer = job.employerName.trim()
   const description = job.description.trim()
@@ -74,7 +117,8 @@ export function jobPostingJsonLd(job: Job, siteUrl: string = SITE_URL): object |
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
     title: job.title,
-    description,
+    description: descriptionHtml(description),
+    identifier: { '@type': 'PropertyValue', name: employer, value: job.id },
     datePosted: job.createdAt.slice(0, 10),
     hiringOrganization: { '@type': 'Organization', name: employer },
     jobLocation: {
