@@ -32,7 +32,7 @@
     if (/^\/employer\/jobs\/[^/]+$/.test(path)) return '/employer/jobs/:id';
     if (/^\/jobs\/[\w-]+$/.test(path)) return path;
     var known = ['/', '/privacy.html', '/login', '/jobs', '/applications', '/profile',
-      '/worker/verify/digilocker', '/worker/gulf-readiness', '/employer', '/employer/login', '/employer/company', '/employer/workers'];
+      '/worker/verify/digilocker', '/worker/readiness', '/worker/gulf-readiness', '/employer', '/employer/login', '/employer/company', '/employer/workers'];
     return known.indexOf(path) >= 0 ? path : '/not-found';
   }
 

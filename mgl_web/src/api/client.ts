@@ -10,7 +10,7 @@ import type {
   DigilockerStatus,
   Document,
   EmployerProfile,
-  GulfReadiness,
+  Readiness,
   Job,
   Profile,
   RecentRegistration,
@@ -107,13 +107,13 @@ export const uploadDocument = (docType: string, file: File) => {
 // ---- Resume (worker) ----
 
 // Without a country the server uses the one the worker last saved, or the general Gulf list.
-export const getGulfReadiness = (country?: string) =>
+export const getReadiness = (country?: string) =>
   http
-    .get<GulfReadiness>('/api/profile/me/gulf-readiness', { params: country ? { country } : undefined })
+    .get<Readiness>('/api/profile/me/readiness', { params: country ? { country } : undefined })
     .then((r) => r.data)
 
-export const saveGulfReadiness = (country: string, done: string[]) =>
-  http.put<GulfReadiness>('/api/profile/me/gulf-readiness', { done }, { params: { country } }).then((r) => r.data)
+export const saveReadiness = (country: string, done: string[]) =>
+  http.put<Readiness>('/api/profile/me/readiness', { done }, { params: { country } }).then((r) => r.data)
 
 export const uploadResume = (file: File) => {
   const form = new FormData()

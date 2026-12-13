@@ -64,7 +64,7 @@ export function Landing() {
 
         <p className="text-sm text-text-muted text-center mb-2">
           Planning to work abroad?{' '}
-          <Link to="/worker/gulf-readiness" className="text-primary font-semibold">
+          <Link to="/worker/readiness" className="text-primary font-semibold">
             Check your job readiness
           </Link>
         </p>

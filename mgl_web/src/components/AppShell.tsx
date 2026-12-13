@@ -53,7 +53,7 @@ const allNavItems = [
     description: 'Match workers to jobs (demo)',
   },
   {
-    to: '/worker/gulf-readiness',
+    to: '/worker/readiness',
     label: 'Overseas Job Readiness',
     icon: '✈️',
     description: 'Check which documents you need for a job in the Gulf, Malaysia or Japan',
@@ -66,7 +66,7 @@ const allRoleTabs = [
   { label: 'Workers', icon: '👷', to: '/login', prefixes: ['/login', '/jobs', '/applications', '/profile'] },
   { label: 'Employers', icon: '🏢', to: '/employer/login', prefixes: ['/employer'] },
   { label: 'Government', icon: '🏛️', to: '/demo/govt-dashboard', prefixes: ['/demo/govt-dashboard'], preview: true },
-  { label: 'GCC', icon: '✈️', to: '/worker/gulf-readiness', prefixes: ['/worker/gulf-readiness'] },
+  { label: 'Abroad', icon: '✈️', to: '/worker/readiness', prefixes: ['/worker/readiness'] },
 ]
 
 const roleTabs = allRoleTabs.filter((tab) => showPreviews || !tab.preview)

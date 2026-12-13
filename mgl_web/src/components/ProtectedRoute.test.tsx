@@ -68,9 +68,9 @@ describe('WorkerRoute', () => {
   })
 
   it('sends a signed-out visitor back to the page they opened after sign-in', async () => {
-    renderAt('/worker/gulf-readiness', <WorkerRoute>content</WorkerRoute>)
+    renderAt('/worker/readiness', <WorkerRoute>content</WorkerRoute>)
     await waitFor(() =>
-      expect(screen.getByText(/worker login page \?next=%2Fworker%2Fgulf-readiness$/)).toBeInTheDocument(),
+      expect(screen.getByText(/worker login page \?next=%2Fworker%2Freadiness$/)).toBeInTheDocument(),
     )
   })
 

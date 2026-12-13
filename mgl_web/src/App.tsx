@@ -8,7 +8,7 @@ import { JobDetail } from './routes/worker/JobDetail'
 import { MyApplications } from './routes/worker/MyApplications'
 import { WorkerProfile } from './routes/worker/WorkerProfile'
 import { DigilockerResult } from './routes/worker/DigilockerResult'
-import { GulfReadiness } from './routes/worker/GulfReadiness'
+import { OverseasReadiness } from './routes/worker/Readiness'
 import { EmployerLogin } from './routes/employer/EmployerLogin'
 import { Dashboard } from './routes/employer/Dashboard'
 import { JobForm } from './routes/employer/JobForm'
@@ -65,10 +65,10 @@ export default function App() {
         }
       />
       <Route
-        path="/worker/gulf-readiness"
+        path="/worker/readiness"
         element={
           <WorkerRoute>
-            <GulfReadiness />
+            <OverseasReadiness />
           </WorkerRoute>
         }
       />
@@ -168,8 +168,10 @@ export default function App() {
       <Route path="/demo/fraud-detection" element={<FraudDetectionDemo />} />
       <Route path="/demo/govt-dashboard" element={<GovtDashboardDemo />} />
       <Route path="/demo/ai-matching" element={<AiMatchingDemo />} />
-      {/* The old GCC demo is now the real worker checklist. */}
-      <Route path="/demo/gcc-overseas" element={<Navigate to="/worker/gulf-readiness" replace />} />
+      {/* The old GCC demo is now the real worker checklist; /worker/gulf-readiness was its first
+          address, from when only the Gulf was covered, and is still linked from outside. */}
+      <Route path="/demo/gcc-overseas" element={<Navigate to="/worker/readiness" replace />} />
+      <Route path="/worker/gulf-readiness" element={<Navigate to="/worker/readiness" replace />} />
 
       <Route path="*" element={<NotFound />} />
       </Routes>
