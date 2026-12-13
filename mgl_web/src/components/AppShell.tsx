@@ -54,9 +54,9 @@ const allNavItems = [
   },
   {
     to: '/worker/gulf-readiness',
-    label: 'Gulf Job Readiness',
+    label: 'Overseas Job Readiness',
     icon: '✈️',
-    description: 'Check which documents you need for a Gulf job',
+    description: 'Check which documents you need for a job in the Gulf, Malaysia or Japan',
   },
 ]
 

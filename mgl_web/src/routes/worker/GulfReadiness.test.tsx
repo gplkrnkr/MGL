@@ -24,13 +24,33 @@ const item = (key: string, label: string, required: boolean, done = false) => ({
   done,
 })
 
-const readiness = (done: string[] = []): Readiness => {
-  const items = [
-    item('passport', 'Valid passport', true),
-    item('medical', 'Medical fitness certificate', true),
-    item('insurance', 'Overseas travel insurance', false),
-  ].map((i) => ({ ...i, done: done.includes(i.key) }))
-  return { items, score: readinessScore(items, new Set(done)), updatedAt: done.length ? '2026-12-12T00:00:00Z' : null }
+const countries = [
+  { code: 'GCC', name: 'Gulf (any country)' },
+  { code: 'JP', name: 'Japan' },
+]
+
+const readiness = (done: string[] = [], country = 'GCC'): Readiness => {
+  const base =
+    country === 'JP'
+      ? [
+          item('passport', 'Valid passport', true),
+          { ...item('japan_language', 'Japanese test: JFT-Basic or JLPT N4', true), note: 'Or JLPT N4.' },
+        ]
+      : [
+          item('passport', 'Valid passport', true),
+          item('medical', 'Medical fitness certificate', true),
+          item('insurance', 'Overseas travel insurance', false),
+        ]
+  const items = base.map((i) => ({ ...i, done: done.includes(i.key) }))
+  return {
+    country,
+    countryName: countries.find((c) => c.code === country)!.name,
+    intro: `Planning to work in ${country}?`,
+    countries,
+    items,
+    score: readinessScore(items, new Set(done)),
+    updatedAt: done.length ? '2026-12-12T00:00:00Z' : null,
+  }
 }
 
 function renderPage() {
@@ -82,8 +102,43 @@ describe('GulfReadiness page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(apiClient.saveGulfReadiness).toHaveBeenCalled())
-    expect(vi.mocked(apiClient.saveGulfReadiness).mock.calls[0][0].sort()).toEqual(['medical', 'passport'])
+    const [country, keys] = vi.mocked(apiClient.saveGulfReadiness).mock.calls[0]
+    expect(country).toBe('GCC')
+    expect([...keys].sort()).toEqual(['medical', 'passport'])
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
+  })
+
+  it('switches to another country and saves for that country', async () => {
+    vi.mocked(apiClient.getGulfReadiness).mockImplementation(async (code) =>
+      code === 'JP' ? readiness(['passport'], 'JP') : readiness(['passport']),
+    )
+    vi.mocked(apiClient.saveGulfReadiness).mockResolvedValue(readiness(['passport', 'japan_language'], 'JP'))
+    renderPage()
+
+    const picker = await screen.findByRole('combobox', { name: /where do you want to work/i })
+    expect(picker).toHaveValue('GCC')
+    fireEvent.change(picker, { target: { value: 'JP' } })
+
+    const japanese = await screen.findByLabelText(/japanese test/i)
+    expect(apiClient.getGulfReadiness).toHaveBeenLastCalledWith('JP')
+    expect(screen.getByText('Or JLPT N4.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/valid passport/i)).toBeChecked()
+
+    fireEvent.click(japanese)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(apiClient.saveGulfReadiness).toHaveBeenCalled())
+    const [country, keys] = vi.mocked(apiClient.saveGulfReadiness).mock.calls[0]
+    expect(country).toBe('JP')
+    expect([...keys].sort()).toEqual(['japan_language', 'passport'])
+  })
+
+  it("won't switch country with unsaved ticks", async () => {
+    vi.mocked(apiClient.getGulfReadiness).mockResolvedValue(readiness())
+    renderPage()
+
+    fireEvent.click(await screen.findByLabelText(/valid passport/i))
+    expect(screen.getByRole('combobox', { name: /where do you want to work/i })).toBeDisabled()
+    expect(screen.getByText(/save your changes before you switch country/i)).toBeInTheDocument()
   })
 
   it('makes no fee or price promises', async () => {

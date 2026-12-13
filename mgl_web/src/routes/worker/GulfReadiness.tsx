@@ -8,10 +8,22 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { readinessScore } from '../../lib/gulfReadiness'
 import { workerNavItems } from './nav'
 
-/** /worker/gulf-readiness: the worker ticks off documents for a Gulf (GCC) job and saves it. */
+/**
+ * /worker/gulf-readiness: the worker picks a destination (a Gulf country, Malaysia, Japan…),
+ * ticks off the documents they have for it and saves. Ticks are stored per worker, so a passport
+ * ticked for the UAE is still ticked for Saudi Arabia.
+ */
 export function GulfReadiness() {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey: ['gulf-readiness'], queryFn: getGulfReadiness })
+  // Undefined until the worker picks one: the server then sends the country they last saved.
+  const [country, setCountry] = useState<string | undefined>(undefined)
+  const queryKey = ['gulf-readiness', country ?? 'last-saved']
+  const query = useQuery({
+    queryKey,
+    queryFn: () => getGulfReadiness(country),
+    // Keep the old list on screen while the next country loads.
+    placeholderData: (previous) => previous,
+  })
   const [done, setDone] = useState<Set<string>>(new Set())
 
   useEffect(() => {
@@ -19,8 +31,15 @@ export function GulfReadiness() {
   }, [query.data])
 
   const saveMutation = useMutation({
-    mutationFn: () => saveGulfReadiness([...done]),
-    onSuccess: (data) => queryClient.setQueryData(['gulf-readiness'], data),
+    mutationFn: ({ code, keys }: { code: string; keys: string[] }) => saveGulfReadiness(code, keys),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKey, data)
+      // Shared items (passport, police certificate…) show on other countries' lists too.
+      void queryClient.invalidateQueries({
+        queryKey: ['gulf-readiness'],
+        predicate: (q) => q.queryKey[1] !== queryKey[1],
+      })
+    },
   })
 
   const toggle = (key: string) => {
@@ -39,14 +58,12 @@ export function GulfReadiness() {
   const unsaved = items.some((i) => done.has(i.key) !== savedDone.has(i.key))
   const missingRequired = items.filter((i) => i.required && !done.has(i.key))
   const missingOptional = items.filter((i) => !i.required && !done.has(i.key))
+  const switching = query.isPlaceholderData
+  const shownCountry = query.data?.country ?? ''
 
   return (
     <PortalLayout title="Find work" homeTo="/jobs" navItems={workerNavItems}>
-      <h1 className="text-2xl font-bold text-text mb-1">Gulf job readiness</h1>
-      <p className="text-text-muted mb-4 max-w-xl">
-        Planning to work in the Gulf (UAE, Saudi Arabia, Qatar, Oman, Kuwait or Bahrain)? Tick the
-        documents you already have. We save your list so you can come back to it.
-      </p>
+      <h1 className="text-2xl font-bold text-text mb-1">Overseas job readiness</h1>
 
       {query.isPending && <p className="text-text-muted">Loading your checklist…</p>}
       {query.isError && (
@@ -54,7 +71,34 @@ export function GulfReadiness() {
       )}
 
       {query.data && (
-        <div className="max-w-xl flex flex-col gap-4">
+        <div className={`max-w-xl flex flex-col gap-4 ${switching ? 'opacity-60' : ''}`} aria-busy={switching}>
+          <p className="text-text-muted">
+            {query.data.intro} We save your list so you can come back to it.
+          </p>
+
+          {/* An older server sends no list of countries: then there is nothing to pick. */}
+          {query.data.countries && query.data.countries.length > 0 && (
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold text-text">Where do you want to work?</span>
+              <select
+                className="h-10 px-3 rounded-md border border-border bg-background text-text"
+                value={country ?? query.data.country}
+                onChange={(e) => {
+                  saveMutation.reset()
+                  setCountry(e.target.value)
+                }}
+                disabled={unsaved || saveMutation.isPending}
+              >
+                {query.data.countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {unsaved && <span className="text-xs text-text-muted">Save your changes before you switch country.</span>}
+            </label>
+          )}
+
           <Card className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <span className="font-semibold text-text">Readiness score</span>
@@ -91,7 +135,10 @@ export function GulfReadiness() {
                   />
                   <span>
                     <span className="font-semibold text-text block">{item.label}</span>
-                    <span className="text-sm text-text-muted">Usually takes {item.typicalTime.toLowerCase()}</span>
+                    <span className="text-sm text-text-muted block">
+                      Usually takes {item.typicalTime.toLowerCase()}
+                    </span>
+                    {item.note && <span className="text-sm text-text-muted block mt-1">{item.note}</span>}
                   </span>
                 </label>
                 <span className={`text-xs font-semibold ${item.required ? 'text-warning' : 'text-text-muted'}`}>
@@ -121,10 +168,22 @@ export function GulfReadiness() {
             {missingRequired.length > 1 && (
               <span className="text-text-muted">You can work on these at the same time.</span>
             )}
+            <span className="text-text-muted">
+              Rules change and can depend on your job. Check the list with your employer, a
+              registered recruiting agent or the country's embassy before you apply.
+            </span>
           </Card>
 
           <div className="flex items-center gap-3">
-            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !unsaved}>
+            <Button
+              onClick={() =>
+                saveMutation.mutate({
+                  code: shownCountry,
+                  keys: items.filter((i) => done.has(i.key)).map((i) => i.key),
+                })
+              }
+              disabled={saveMutation.isPending || !unsaved || switching}
+            >
               {saveMutation.isPending ? 'Saving…' : 'Save'}
             </Button>
             {saveMutation.isSuccess && !unsaved && <span className="text-sm text-success">Saved.</span>}
