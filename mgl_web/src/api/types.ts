@@ -113,10 +113,23 @@ export interface GulfReadinessItem {
   label: string
   required: boolean
   typicalTime: string
+  /** Extra guidance for this item, e.g. where to get it. */
+  note?: string | null
   done: boolean
 }
 
+export interface ReadinessCountry {
+  code: string
+  name: string
+}
+
 export interface GulfReadiness {
+  /** The destination this checklist is for, e.g. 'AE'; 'GCC' is the general Gulf list. */
+  country: string
+  countryName: string
+  intro: string
+  /** Every destination the worker can pick, default first. Missing from older servers. */
+  countries?: ReadinessCountry[]
   items: GulfReadinessItem[]
   /** 0-100; required items count double. Worked out by the server. */
   score: number
