@@ -22,15 +22,31 @@ Everything runs on one host: nginx serves the home page at `/`, the React app fo
 and proxies `/api`, `/files` and `/health` to the API on `127.0.0.1:8000`. `www.` and `app.`
 redirect to `mygrandlabour.com`.
 
+The server is the backend's EC2 instance (`ubuntu@3.24.49.241`). To log in, see "Getting a shell
+on the server" in the backend README (sajinaa-pk/mgl_backend): you need the `mgn-key` key pair or
+EC2 Instance Connect, which lets you `ssh`/`scp` with your own key for about 60 seconds at a time.
+
 ```bash
 cd mgl_web
 npm ci && npm run build            # uses .env.production
 tar czf /tmp/site.tgz -C dist .
-# copy /tmp/site.tgz to the server, then on the server:
-R=/var/www/releases/$(date +%Y%m%d-%H%M%S)
-mkdir "$R" && tar xzf /tmp/site.tgz -C "$R"
+scp /tmp/site.tgz ubuntu@3.24.49.241:/tmp/site.tgz
+# then on the server:
+R=/var/www/releases/$(date +%Y%m%d-%H%M%S)-site
+sudo mkdir "$R" && sudo tar xzf /tmp/site.tgz -C "$R" && rm /tmp/site.tgz
 sudo ln -sfn "$R" /var/www/mgl-site   # switch over; the previous release stays for rollback
 ```
+
+To roll back, point `/var/www/mgl-site` at an earlier folder in `/var/www/releases`.
+
+If the release calls API endpoints that are new, deploy the backend first and check that they
+answer 401 rather than 404 before switching the site over.
+
+The server's disk is small and every release stays in `/var/www/releases`. Delete old ones from
+time to time, keeping the last few for rollback.
+
+Merging a pull request doesn't deploy anything: the steps above are the deploy. The Vercel check
+on pull requests is left over from the old setup (see History) and fails on every PR; ignore it.
 
 The nginx config in `deploy/nginx/` goes to `/etc/nginx/sites-available/mygrandlabour` and
 `/etc/nginx/snippets/mgl-web-headers.conf`. Run `sudo nginx -t && sudo systemctl reload nginx` after
