@@ -108,7 +108,7 @@ export interface RecentRegistration {
   verificationStatus: Profile['verificationStatus']
 }
 
-export interface GulfReadinessItem {
+export interface ReadinessItem {
   key: string
   label: string
   required: boolean
@@ -123,14 +123,14 @@ export interface ReadinessCountry {
   name: string
 }
 
-export interface GulfReadiness {
+export interface Readiness {
   /** The destination this checklist is for, e.g. 'AE'; 'GCC' is the general Gulf list. */
   country: string
   countryName: string
   intro: string
   /** Every destination the worker can pick, default first. Missing from older servers. */
   countries?: ReadinessCountry[]
-  items: GulfReadinessItem[]
+  items: ReadinessItem[]
   /** 0-100; required items count double. Worked out by the server. */
   score: number
   updatedAt: string | null

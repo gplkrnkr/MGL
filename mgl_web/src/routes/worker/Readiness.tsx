@@ -1,26 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { apiErrorMessage, getGulfReadiness, saveGulfReadiness } from '../../api/client'
+import { apiErrorMessage, getReadiness, saveReadiness } from '../../api/client'
 import { PortalLayout } from '../../components/PortalLayout'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
-import { readinessScore } from '../../lib/gulfReadiness'
+import { readinessScore } from '../../lib/readiness'
 import { workerNavItems } from './nav'
 
 /**
- * /worker/gulf-readiness: the worker picks a destination (a Gulf country, Malaysia, Japan…),
+ * /worker/readiness: the worker picks a destination (a Gulf country, Malaysia, Japan…),
  * ticks off the documents they have for it and saves. Ticks are stored per worker, so a passport
  * ticked for the UAE is still ticked for Saudi Arabia.
  */
-export function GulfReadiness() {
+export function OverseasReadiness() {
   const queryClient = useQueryClient()
   // Undefined until the worker picks one: the server then sends the country they last saved.
   const [country, setCountry] = useState<string | undefined>(undefined)
-  const queryKey = ['gulf-readiness', country ?? 'last-saved']
+  const queryKey = ['readiness', country ?? 'last-saved']
   const query = useQuery({
     queryKey,
-    queryFn: () => getGulfReadiness(country),
+    queryFn: () => getReadiness(country),
     // Keep the old list on screen while the next country loads.
     placeholderData: (previous) => previous,
   })
@@ -31,12 +31,12 @@ export function GulfReadiness() {
   }, [query.data])
 
   const saveMutation = useMutation({
-    mutationFn: ({ code, keys }: { code: string; keys: string[] }) => saveGulfReadiness(code, keys),
+    mutationFn: ({ code, keys }: { code: string; keys: string[] }) => saveReadiness(code, keys),
     onSuccess: (data) => {
       queryClient.setQueryData(queryKey, data)
       // Shared items (passport, police certificate…) show on other countries' lists too.
       void queryClient.invalidateQueries({
-        queryKey: ['gulf-readiness'],
+        queryKey: ['readiness'],
         predicate: (q) => q.queryKey[1] !== queryKey[1],
       })
     },
@@ -102,14 +102,14 @@ export function GulfReadiness() {
           <Card className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <span className="font-semibold text-text">Readiness score</span>
-              <span className="text-3xl font-bold text-primary" data-testid="gulf-score">
+              <span className="text-3xl font-bold text-primary" data-testid="readiness-score">
                 {score}%
               </span>
             </div>
             <div
               className="h-2 rounded-full bg-page overflow-hidden"
               role="progressbar"
-              aria-label="Gulf readiness"
+              aria-label="Readiness score"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={score}

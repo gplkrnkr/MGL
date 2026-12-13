@@ -3,14 +3,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as apiClient from '../../api/client'
-import type { GulfReadiness as Readiness } from '../../api/types'
-import { readinessScore } from '../../lib/gulfReadiness'
-import { GulfReadiness } from './GulfReadiness'
+import type { Readiness } from '../../api/types'
+import { readinessScore } from '../../lib/readiness'
+import { OverseasReadiness } from './Readiness'
 
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
-  getGulfReadiness: vi.fn(),
-  saveGulfReadiness: vi.fn(),
+  getReadiness: vi.fn(),
+  saveReadiness: vi.fn(),
 }))
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ profile: { phone: '+919800000001' }, logout: vi.fn() }),
@@ -58,7 +58,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <GulfReadiness />
+        <OverseasReadiness />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -74,16 +74,16 @@ describe('readinessScore', () => {
   })
 })
 
-describe('GulfReadiness page', () => {
+describe('OverseasReadiness page', () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })
 
   it('shows the saved checklist and the next steps', async () => {
-    vi.mocked(apiClient.getGulfReadiness).mockResolvedValue(readiness(['passport']))
+    vi.mocked(apiClient.getReadiness).mockResolvedValue(readiness(['passport']))
     renderPage()
 
-    expect(await screen.findByTestId('gulf-score')).toHaveTextContent('40%')
+    expect(await screen.findByTestId('readiness-score')).toHaveTextContent('40%')
     expect(screen.getByLabelText(/valid passport/i)).toBeChecked()
     expect(screen.getByRole('listitem')).toHaveTextContent('Medical fitness certificate')
     // Nothing changed yet, so there's nothing to save.
@@ -91,28 +91,28 @@ describe('GulfReadiness page', () => {
   })
 
   it('updates the score as boxes are ticked and saves them', async () => {
-    vi.mocked(apiClient.getGulfReadiness).mockResolvedValue(readiness())
-    vi.mocked(apiClient.saveGulfReadiness).mockResolvedValue(readiness(['passport', 'medical']))
+    vi.mocked(apiClient.getReadiness).mockResolvedValue(readiness())
+    vi.mocked(apiClient.saveReadiness).mockResolvedValue(readiness(['passport', 'medical']))
     renderPage()
 
     fireEvent.click(await screen.findByLabelText(/valid passport/i))
     fireEvent.click(screen.getByLabelText(/medical fitness/i))
-    expect(screen.getByTestId('gulf-score')).toHaveTextContent('80%')
+    expect(screen.getByTestId('readiness-score')).toHaveTextContent('80%')
     expect(screen.getByText(/you have every required document/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(apiClient.saveGulfReadiness).toHaveBeenCalled())
-    const [country, keys] = vi.mocked(apiClient.saveGulfReadiness).mock.calls[0]
+    await waitFor(() => expect(apiClient.saveReadiness).toHaveBeenCalled())
+    const [country, keys] = vi.mocked(apiClient.saveReadiness).mock.calls[0]
     expect(country).toBe('GCC')
     expect([...keys].sort()).toEqual(['medical', 'passport'])
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
   })
 
   it('switches to another country and saves for that country', async () => {
-    vi.mocked(apiClient.getGulfReadiness).mockImplementation(async (code) =>
+    vi.mocked(apiClient.getReadiness).mockImplementation(async (code) =>
       code === 'JP' ? readiness(['passport'], 'JP') : readiness(['passport']),
     )
-    vi.mocked(apiClient.saveGulfReadiness).mockResolvedValue(readiness(['passport', 'japan_language'], 'JP'))
+    vi.mocked(apiClient.saveReadiness).mockResolvedValue(readiness(['passport', 'japan_language'], 'JP'))
     renderPage()
 
     const picker = await screen.findByRole('combobox', { name: /where do you want to work/i })
@@ -120,20 +120,20 @@ describe('GulfReadiness page', () => {
     fireEvent.change(picker, { target: { value: 'JP' } })
 
     const japanese = await screen.findByLabelText(/japanese test/i)
-    expect(apiClient.getGulfReadiness).toHaveBeenLastCalledWith('JP')
+    expect(apiClient.getReadiness).toHaveBeenLastCalledWith('JP')
     expect(screen.getByText('Or JLPT N4.')).toBeInTheDocument()
     expect(screen.getByLabelText(/valid passport/i)).toBeChecked()
 
     fireEvent.click(japanese)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(apiClient.saveGulfReadiness).toHaveBeenCalled())
-    const [country, keys] = vi.mocked(apiClient.saveGulfReadiness).mock.calls[0]
+    await waitFor(() => expect(apiClient.saveReadiness).toHaveBeenCalled())
+    const [country, keys] = vi.mocked(apiClient.saveReadiness).mock.calls[0]
     expect(country).toBe('JP')
     expect([...keys].sort()).toEqual(['japan_language', 'passport'])
   })
 
   it("won't switch country with unsaved ticks", async () => {
-    vi.mocked(apiClient.getGulfReadiness).mockResolvedValue(readiness())
+    vi.mocked(apiClient.getReadiness).mockResolvedValue(readiness())
     renderPage()
 
     fireEvent.click(await screen.findByLabelText(/valid passport/i))
@@ -142,9 +142,9 @@ describe('GulfReadiness page', () => {
   })
 
   it('makes no fee or price promises', async () => {
-    vi.mocked(apiClient.getGulfReadiness).mockResolvedValue(readiness())
+    vi.mocked(apiClient.getReadiness).mockResolvedValue(readiness())
     const { container } = renderPage()
-    await screen.findByTestId('gulf-score')
+    await screen.findByTestId('readiness-score')
     expect(container.textContent).not.toMatch(/₹|USD|placement fee/i)
   })
 })
