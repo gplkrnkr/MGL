@@ -9,8 +9,10 @@ import { ConfigError } from './components/ConfigError'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { isConfigValid } from './lib/config'
 import { initSentry } from './lib/sentry'
+import { reloadOnStaleChunks } from './lib/staleChunks'
 
 initSentry()
+reloadOnStaleChunks()
 
 const queryClient = new QueryClient()
 
