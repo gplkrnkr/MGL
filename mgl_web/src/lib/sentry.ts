@@ -8,6 +8,22 @@ export function initSentry(): void {
     dsn,
     environment: import.meta.env.PROD ? 'production' : 'development',
     tracesSampleRate: 0,
+    // Sentry 11 collects user info, cookies and request bodies unless told otherwise. This site
+    // handles phone numbers and ID documents, so keep Sentry 10's restrictive defaults (Sentry's
+    // "Keeping the v10 collection defaults" setting, docs.sentry.io migration/v10-to-v11).
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: {
+        request: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+        response: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+      },
+      httpBodies: [],
+      urlQueryParams: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+      genAI: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      graphQL: { document: false, variables: false },
+    },
   })
 }
 
