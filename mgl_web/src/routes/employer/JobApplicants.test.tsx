@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as apiClient from '../../api/client'
@@ -68,5 +68,51 @@ describe('JobApplicants', () => {
     expect(await screen.findByText(/\+919800000001/)).toBeInTheDocument()
     expect(screen.getByText('Download resume')).toBeInTheDocument()
     expect(screen.queryByText(/Accept this applicant/)).not.toBeInTheDocument()
+  })
+
+  it('offers "completed" only for accepted applicants and asks first', async () => {
+    vi.mocked(apiClient.listApplicants).mockResolvedValue([
+      { ...base, id: 'a1', fullName: 'Ravi Kumar', status: 'under_review' },
+      { ...base, id: 'a2', fullName: 'Mani S', status: 'accepted', phone: '+919800000002' },
+    ])
+    vi.mocked(apiClient.updateApplicantStatus).mockResolvedValue(base)
+    renderPage()
+
+    const ravi = await screen.findByLabelText('Status for Ravi Kumar')
+    expect(ravi.querySelector('option[value="completed"]')).toBeNull()
+    const mani = screen.getByLabelText('Status for Mani S')
+    expect(mani.querySelector('option[value="completed"]')).not.toBeNull()
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    fireEvent.change(mani, { target: { value: 'completed' } })
+    expect(apiClient.updateApplicantStatus).not.toHaveBeenCalled()
+    fireEvent.change(mani, { target: { value: 'completed' } })
+    await waitFor(() => expect(apiClient.updateApplicantStatus).toHaveBeenCalled())
+    expect(vi.mocked(apiClient.updateApplicantStatus).mock.calls[0].slice(0, 2)).toEqual(['a2', 'completed'])
+    confirm.mockRestore()
+  })
+
+  it('locks completed jobs and shows the work history', async () => {
+    vi.mocked(apiClient.listApplicants).mockResolvedValue([
+      {
+        ...base,
+        status: 'completed',
+        phone: '+919800000001',
+        workHistory: [
+          {
+            applicationId: 'MGL-APP-1',
+            jobTitle: 'Site mason',
+            employerName: 'Acme Builders',
+            location: 'Chennai',
+            completedAt: '2026-11-20T00:00:00Z',
+          },
+        ],
+      },
+    ])
+    renderPage()
+    expect(await screen.findByText('Locked. Contact MGL to change it.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Status for Ravi Kumar')).not.toBeInTheDocument()
+    expect(screen.getByText('Site mason')).toBeInTheDocument()
+    expect(screen.getByText(/Acme Builders · Chennai · Completed/)).toBeInTheDocument()
   })
 })

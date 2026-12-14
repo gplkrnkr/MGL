@@ -7,7 +7,7 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import type { Application } from '../../api/types'
 import { adminNavItems } from './nav'
 
-const STATUS_OPTIONS: Application['status'][] = ['submitted', 'under_review', 'accepted', 'rejected']
+const STATUS_OPTIONS: Application['status'][] = ['submitted', 'under_review', 'accepted', 'rejected', 'completed']
 
 export function ApplicationReview() {
   const queryClient = useQueryClient()

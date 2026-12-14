@@ -17,6 +17,7 @@ import type {
   RecentRegistration,
   TokenResponse,
   WorkerSearchResult,
+  WorkHistoryEntry,
 } from './types'
 
 // The session is an HttpOnly cookie the browser sends by itself: the site and the API share one
@@ -106,6 +107,9 @@ export const uploadDocument = (docType: string, file: File) => {
 }
 
 export const deleteDocument = (id: string) => http.delete(`/api/documents/${id}`).then(() => undefined)
+
+export const getMyWorkHistory = () =>
+  http.get<WorkHistoryEntry[]>('/api/profile/me/work-history').then((r) => r.data)
 
 // ---- Resume (worker) ----
 

@@ -16,6 +16,7 @@ const STATUS_TONE: Record<string, Tone> = {
   submitted: 'default',
   under_review: 'warning',
   accepted: 'success',
+  completed: 'success',
 }
 
 export function Badge({ status, label }: { status: string; label?: string }) {
