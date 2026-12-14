@@ -8,6 +8,7 @@ import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Field } from '../../components/ui/Field'
 import { TextField } from '../../components/ui/TextField'
+import { AVAILABILITY_OPTIONS, availabilityLabel, type Availability } from '../../lib/availability'
 import { employerNavItems } from './nav'
 
 type Tab = 'search' | 'company'
@@ -16,10 +17,11 @@ function SearchWorkersTab() {
   const [skill, setSkill] = useState('')
   const [location, setLocation] = useState('')
   const [verifiedOnly, setVerifiedOnly] = useState(false)
+  const [availability, setAvailability] = useState<Availability | ''>('')
   const [hasSearched, setHasSearched] = useState(false)
 
   const searchMutation = useMutation({
-    mutationFn: () => searchWorkers({ skill, location, verifiedOnly }),
+    mutationFn: () => searchWorkers({ skill, location, verifiedOnly, availability }),
   })
 
   const onSearch = (e: React.FormEvent) => {
@@ -43,6 +45,21 @@ function SearchWorkersTab() {
           value={location}
           onChange={(e) => setLocation(e.target.value)}
         />
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold text-text">Can start</span>
+          <select
+            className="h-14 px-4 rounded-lg border border-border bg-background text-text focus:outline-none focus:border-primary"
+            value={availability}
+            onChange={(e) => setAvailability(e.target.value as Availability | '')}
+          >
+            <option value="">Any time</option>
+            {AVAILABILITY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -72,6 +89,9 @@ function SearchWorkersTab() {
               {worker.skills.length > 0 && (
                 <p className="text-sm text-text-muted">{worker.skills.join(', ')}</p>
               )}
+              {availabilityLabel(worker.availability) && (
+                <p className="text-sm text-text-muted">Can start: {availabilityLabel(worker.availability)}</p>
+              )}
             </div>
             <Badge status={worker.verificationStatus} />
           </Card>
@@ -84,7 +104,7 @@ function SearchWorkersTab() {
         </p>
       )}
       {!hasSearched && (
-        <p className="text-text-muted">Search by skill or location to browse the worker pool.</p>
+        <p className="text-text-muted">Search by skill, location or start date to browse the worker pool.</p>
       )}
     </Card>
   )
@@ -214,8 +234,8 @@ export function EmployerPortal() {
     <PortalLayout title="Hire workers" homeTo="/employer" navItems={employerNavItems}>
       <h1 className="text-2xl font-bold text-text mb-1">Employer Portal</h1>
       <p className="text-text-muted mb-4">
-        Search workers who have chosen to be found by employers. You see their name, skills, town
-        and MGL ID; their phone number stays private.
+        Search workers who have chosen to be found by employers. You see their name, skills, town,
+        start date and MGL ID; their phone number stays private.
       </p>
 
       <div className="flex gap-2 mb-4">

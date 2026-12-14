@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { API_BASE_URL } from '../lib/config'
 import { isSignedIn, markSignedOut } from '../lib/session'
+import type { Availability } from '../lib/availability'
 import type {
   AdminApplication,
   AgentWorkerInput,
@@ -104,6 +105,8 @@ export const uploadDocument = (docType: string, file: File) => {
   return http.post<Document>('/api/documents', form).then((r) => r.data)
 }
 
+export const deleteDocument = (id: string) => http.delete(`/api/documents/${id}`).then(() => undefined)
+
 // ---- Resume (worker) ----
 
 // Without a country the server uses the one the worker last saved, or the general Gulf list.
@@ -163,6 +166,7 @@ export interface WorkerSearchParams {
   skill?: string
   location?: string
   verifiedOnly?: boolean
+  availability?: Availability | ''
 }
 
 export const searchWorkers = (params: WorkerSearchParams) =>
@@ -172,6 +176,7 @@ export const searchWorkers = (params: WorkerSearchParams) =>
         skill: params.skill || undefined,
         location: params.location || undefined,
         verified_only: params.verifiedOnly || undefined,
+        availability: params.availability || undefined,
       },
     })
     .then((r) => r.data)

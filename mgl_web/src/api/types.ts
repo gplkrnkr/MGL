@@ -81,11 +81,15 @@ export interface Applicant {
   appliedAt: string
   workerId: string | null
   fullName: string
-  phone: string
+  /** Contact masking: null until the employer accepts the application. */
+  phone: string | null
   skills: string[]
   verificationStatus: Profile['verificationStatus']
+  /** Null until accepted, like phone. */
   resumeUrl?: string | null
   resumeFileName?: string | null
+  /** The worker has a resume, shown once the employer accepts. */
+  hasResume?: boolean
 }
 
 export interface EmployerProfile {
@@ -144,6 +148,7 @@ export interface WorkerSearchResult {
   locationTown: string | null
   locationDistrict: string | null
   locationState: string | null
+  availability?: string | null
   verificationStatus: Profile['verificationStatus']
 }
 
