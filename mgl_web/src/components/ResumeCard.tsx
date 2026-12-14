@@ -7,7 +7,7 @@ import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { ErrorBanner } from './ui/ErrorBanner'
 
-/** The worker's resume: upload, download, replace or remove. Employers see it when they apply. */
+/** The worker's resume: upload, download, replace or remove. Employers see it once they accept the worker. */
 export function ResumeCard() {
   const { profile, refresh } = useAuth()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -47,7 +47,7 @@ export function ResumeCard() {
     <Card className="max-w-md flex flex-col gap-3 mt-4">
       <h2 className="text-lg font-bold text-text">Resume</h2>
       <p className="text-sm text-text-muted">
-        PDF or Word (.docx), up to {MAX_RESUME_MB} MB. Employers see it when you apply for their jobs.
+        PDF or Word (.docx), up to {MAX_RESUME_MB} MB. Employers see it once they accept your application.
       </p>
 
       {profile.resumeUrl ? (

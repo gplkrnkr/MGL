@@ -43,9 +43,10 @@ export function JobApplicants() {
         {applicants?.map((applicant) => (
           <Card key={applicant.id} className="flex items-center justify-between gap-4">
             <div>
-              <p className="font-semibold text-text">{applicant.fullName || applicant.phone}</p>
+              <p className="font-semibold text-text">{applicant.fullName || applicant.workerId || 'Applicant'}</p>
               <p className="text-sm text-text-muted">
-                {applicant.phone} · {applicant.workerId ?? 'No worker ID yet'}
+                {applicant.phone ? `${applicant.phone} · ` : ''}
+                {applicant.workerId ?? 'No worker ID yet'}
               </p>
               {applicant.skills.length > 0 && (
                 <p className="text-sm text-text-muted">{applicant.skills.join(', ')}</p>
@@ -58,6 +59,13 @@ export function JobApplicants() {
                 >
                   Download resume
                 </a>
+              )}
+              {!applicant.phone && (
+                <p className="text-xs text-text-muted">
+                  {applicant.hasResume
+                    ? 'Accept this applicant to see their phone number and resume.'
+                    : 'Accept this applicant to see their phone number.'}
+                </p>
               )}
             </div>
             <div className="flex items-center gap-2">

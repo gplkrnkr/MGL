@@ -27,7 +27,7 @@ export function DiscoverableCard() {
           onChange={(e) => mutation.mutate(e.target.checked)}
         />
         <span className="text-sm text-text">
-          Show my name, skills, town and MGL ID to employers searching for workers. Your phone
+          Show my name, skills, town, start date and MGL ID to employers searching for workers. Your phone
           number stays private. You can turn this off at any time.
         </span>
       </label>
