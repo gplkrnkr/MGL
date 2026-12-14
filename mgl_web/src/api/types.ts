@@ -69,8 +69,18 @@ export interface Application {
   applicationId: string
   jobId: string
   profileId: string
-  status: 'submitted' | 'under_review' | 'accepted' | 'rejected'
+  status: 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'completed'
   appliedAt: string
+  completedAt?: string | null
+}
+
+/** A job the worker finished through MGL, as marked by the employer. */
+export interface WorkHistoryEntry {
+  applicationId: string
+  jobTitle: string
+  employerName: string
+  location: string
+  completedAt: string
 }
 
 export interface Applicant {
@@ -90,6 +100,8 @@ export interface Applicant {
   resumeFileName?: string | null
   /** The worker has a resume, shown once the employer accepts. */
   hasResume?: boolean
+  /** Jobs this worker finished through MGL, newest first. */
+  workHistory?: WorkHistoryEntry[]
 }
 
 export interface EmployerProfile {

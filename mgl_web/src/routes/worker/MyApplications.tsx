@@ -34,6 +34,11 @@ export function MyApplications() {
                 <p className="text-sm text-text-muted">
                   Applied {new Date(app.appliedAt).toLocaleDateString()} · {app.applicationId}
                 </p>
+                {app.status === 'completed' && app.completedAt && (
+                  <p className="text-sm text-success">
+                    Completed {new Date(app.completedAt).toLocaleDateString()}: added to your work history
+                  </p>
+                )}
               </div>
               <Badge status={app.status} />
             </Card>
