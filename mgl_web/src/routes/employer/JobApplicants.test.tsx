@@ -115,4 +115,27 @@ describe('JobApplicants', () => {
     expect(screen.getByText('Site mason')).toBeInTheDocument()
     expect(screen.getByText(/Acme Builders · Chennai · Completed/)).toBeInTheDocument()
   })
+
+  it("shows the worker's rating summary and lets the employer rate a completed job", async () => {
+    vi.mocked(apiClient.listApplicants).mockResolvedValue([
+      {
+        ...base,
+        status: 'completed',
+        phone: '+919800000001',
+        ratingSummary: { average: 4.5, count: 2, tags: [{ tag: 'on_time', count: 2 }] },
+        rating: { canRate: true, rateBy: '2026-12-29T00:00:00Z', revealed: false, myRating: null, theirRating: null },
+      },
+    ])
+    vi.mocked(apiClient.rateWorker).mockResolvedValue(base)
+    renderPage()
+    expect(await screen.findByText('Rated by employers')).toBeInTheDocument()
+    expect(screen.getByText(/On time · 2/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: '5 stars' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Would hire again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit rating' }))
+    await waitFor(() => expect(apiClient.rateWorker).toHaveBeenCalled())
+    expect(vi.mocked(apiClient.rateWorker).mock.calls[0]).toEqual(['a1', { stars: 5, tags: ['would_hire_again'] }])
+  })
 })
+

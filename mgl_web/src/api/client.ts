@@ -18,6 +18,7 @@ import type {
   TokenResponse,
   WorkerSearchResult,
   WorkHistoryEntry,
+  RatingSummary,
 } from './types'
 
 // The session is an HttpOnly cookie the browser sends by itself: the site and the API share one
@@ -110,6 +111,29 @@ export const deleteDocument = (id: string) => http.delete(`/api/documents/${id}`
 
 export const getMyWorkHistory = () =>
   http.get<WorkHistoryEntry[]>('/api/profile/me/work-history').then((r) => r.data)
+
+// ---- Ratings ----
+
+export interface RatingInput {
+  stars: number
+  tags: string[]
+}
+
+/** The worker rates the employer after a completed job. */
+export const rateEmployer = (applicationId: string, rating: RatingInput) =>
+  http.post<Application>(`/api/applications/${applicationId}/rating`, rating).then((r) => r.data)
+
+/** The employer rates the worker after a completed job. */
+export const rateWorker = (applicationId: string, rating: RatingInput) =>
+  http.post<Applicant>(`/api/employer/applications/${applicationId}/rating`, rating).then((r) => r.data)
+
+export const getMyWorkerRating = () => http.get<RatingSummary>('/api/profile/me/rating').then((r) => r.data)
+
+export const getMyEmployerRating = () => http.get<RatingSummary>('/api/employer/me/rating').then((r) => r.data)
+
+/** Signed-in workers only. */
+export const getEmployerRating = (jobId: string) =>
+  http.get<RatingSummary>(`/api/jobs/${jobId}/employer-rating`).then((r) => r.data)
 
 // ---- Resume (worker) ----
 

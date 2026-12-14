@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { applyToJob, getJob, listMyApplications } from '../../api/client'
+import { applyToJob, getEmployerRating, getJob, listMyApplications } from '../../api/client'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { RatingSummaryView } from '../../components/ratings/RatingSummaryView'
 import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { useAuth } from '../../context/AuthContext'
@@ -57,6 +58,13 @@ export function JobDetail() {
     queryFn: listMyApplications,
     enabled: isWorker,
   })
+  // Signed-in workers only: employer ratings stay off the public job page.
+  const { data: employerRating } = useQuery({
+    queryKey: ['employer-rating', jobId],
+    queryFn: () => getEmployerRating(jobId!),
+    enabled: isWorker && !!jobId,
+    retry: false,
+  })
 
   usePageHead(job ? jobPageHead(job) : null)
 
@@ -107,6 +115,14 @@ export function JobDetail() {
           )}
           <p className="text-text">{job.description}</p>
           <p className="text-sm text-text-muted">Posted by {job.employerName || 'My Grand Labour'}</p>
+          {isWorker && employerRating && employerRating.count > 0 && (
+            <div>
+              <p className="text-xs font-bold tracking-widest text-text-muted uppercase mb-1">
+                Rated by workers who finished jobs here
+              </p>
+              <RatingSummaryView summary={employerRating} />
+            </div>
+          )}
 
           <div>
             <Button

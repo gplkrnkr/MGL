@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { apiErrorMessage, getJob, listApplicants, updateApplicantStatus } from '../../api/client'
+import { apiErrorMessage, getJob, listApplicants, rateWorker, updateApplicantStatus } from '../../api/client'
 import { PortalLayout } from '../../components/PortalLayout'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
+import { RatingPanel } from '../../components/ratings/RatingPanel'
+import { RatingSummaryView } from '../../components/ratings/RatingSummaryView'
 import { WorkHistoryList } from '../../components/WorkHistoryList'
+import { WORKER_TAGS } from '../../lib/ratings'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import type { Application } from '../../api/types'
 import { fileHref } from '../../lib/resume'
@@ -71,6 +74,14 @@ export function JobApplicants() {
                   Download resume
                 </a>
               )}
+              {applicant.ratingSummary && applicant.ratingSummary.count > 0 && (
+                <div className="mt-2">
+                  <p className="text-xs font-bold tracking-widest text-text-muted uppercase mb-1">
+                    Rated by employers
+                  </p>
+                  <RatingSummaryView summary={applicant.ratingSummary} />
+                </div>
+              )}
               {applicant.workHistory && applicant.workHistory.length > 0 && (
                 <div className="mt-2">
                   <p className="text-xs font-bold tracking-widest text-text-muted uppercase mb-1">
@@ -78,6 +89,15 @@ export function JobApplicants() {
                   </p>
                   <WorkHistoryList entries={applicant.workHistory} />
                 </div>
+              )}
+              {applicant.rating && (
+                <RatingPanel
+                  state={applicant.rating}
+                  subject="this worker"
+                  tagOptions={WORKER_TAGS}
+                  submit={(rating) => rateWorker(applicant.id, rating)}
+                  onDone={() => queryClient.invalidateQueries({ queryKey: ['applicants', jobId] })}
+                />
               )}
               {!applicant.phone && (
                 <p className="text-xs text-text-muted">

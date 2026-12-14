@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { getEmployerProfile, listMyJobs } from '../../api/client'
+import { getEmployerProfile, getMyEmployerRating, listMyJobs } from '../../api/client'
 import { PortalLayout } from '../../components/PortalLayout'
+import { RatingSummaryView } from '../../components/ratings/RatingSummaryView'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -11,6 +12,7 @@ import { employerNavItems } from './nav'
 export function Dashboard() {
   const { data: jobs, isLoading, isError } = useQuery({ queryKey: ['my-jobs'], queryFn: listMyJobs })
   const { data: company } = useQuery({ queryKey: ['employer-me'], queryFn: getEmployerProfile })
+  const { data: rating } = useQuery({ queryKey: ['my-employer-rating'], queryFn: getMyEmployerRating })
   const needsCompanyName = company !== undefined && !company.companyName
 
   return (
@@ -30,6 +32,12 @@ export function Dashboard() {
               Complete your company profile
             </Link>
           </p>
+        </Card>
+      )}
+      {rating && rating.count > 0 && (
+        <Card className="mb-4">
+          <p className="text-xs font-bold tracking-widest text-text-muted uppercase mb-1">Your rating from workers</p>
+          <RatingSummaryView summary={rating} />
         </Card>
       )}
       {isLoading && <p className="text-text-muted">Loading…</p>}
