@@ -72,6 +72,31 @@ export interface Application {
   status: 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'completed'
   appliedAt: string
   completedAt?: string | null
+  /** The worker's side of the ratings, once the job is completed. */
+  rating?: RatingState | null
+}
+
+export interface Rating {
+  stars: number
+  tags: string[]
+  createdAt: string
+}
+
+/** Revealed ratings only. */
+export interface RatingSummary {
+  average: number | null
+  count: number
+  tags: { tag: string; count: number }[]
+}
+
+/** The viewer's side of one completed job's ratings. */
+export interface RatingState {
+  canRate: boolean
+  rateBy: string | null
+  revealed: boolean
+  myRating: Rating | null
+  /** Only once revealed: both sides rated, or the 14 days ended. */
+  theirRating: Rating | null
 }
 
 /** A job the worker finished through MGL, as marked by the employer. */
@@ -81,6 +106,8 @@ export interface WorkHistoryEntry {
   employerName: string
   location: string
   completedAt: string
+  /** The employer's rating of the worker for this job, once revealed. */
+  rating?: Rating | null
 }
 
 export interface Applicant {
@@ -102,6 +129,10 @@ export interface Applicant {
   hasResume?: boolean
   /** Jobs this worker finished through MGL, newest first. */
   workHistory?: WorkHistoryEntry[]
+  /** The worker's revealed ratings from employers. */
+  ratingSummary?: RatingSummary
+  /** This employer's side of the ratings for this job, once completed. */
+  rating?: RatingState | null
 }
 
 export interface EmployerProfile {

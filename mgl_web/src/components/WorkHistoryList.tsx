@@ -1,4 +1,6 @@
 import type { WorkHistoryEntry } from '../api/types'
+import { tagLabel } from '../lib/ratings'
+import { Stars } from './ratings/Stars'
 
 const monthYear = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
@@ -15,6 +17,12 @@ export function WorkHistoryList({ entries }: { entries: WorkHistoryEntry[] }) {
             {entry.employerName || entry.location ? ' · ' : ''}
             Completed {monthYear(entry.completedAt)}
           </p>
+          {entry.rating && (
+            <p className="text-text-muted">
+              Employer's rating: <Stars value={entry.rating.stars} />
+              {entry.rating.tags.length > 0 && ` · ${entry.rating.tags.map(tagLabel).join(', ')}`}
+            </p>
+          )}
         </li>
       ))}
     </ul>
