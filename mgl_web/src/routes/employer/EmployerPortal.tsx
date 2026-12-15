@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { getEmployerProfile, searchWorkers, updateEmployerProfile } from '../../api/client'
+import { apiErrorMessage, getEmployerProfile, searchWorkers, updateEmployerProfile } from '../../api/client'
 import { PortalLayout } from '../../components/PortalLayout'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -9,6 +9,7 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Field } from '../../components/ui/Field'
 import { TextField } from '../../components/ui/TextField'
 import { AVAILABILITY_OPTIONS, availabilityLabel, type Availability } from '../../lib/availability'
+import { cleanGstin, gstinProblem } from '../../lib/gstin'
 import { employerNavItems } from './nav'
 
 type Tab = 'search' | 'company'
@@ -121,6 +122,7 @@ function RegisterCompanyTab() {
   const [companyDescription, setCompanyDescription] = useState('')
   const [website, setWebsite] = useState('')
   const [gstin, setGstin] = useState('')
+  const [gstinTouched, setGstinTouched] = useState(false)
   const [contactName, setContactName] = useState('')
   const [contactPhone, setContactPhone] = useState('')
   const [city, setCity] = useState('')
@@ -138,7 +140,9 @@ function RegisterCompanyTab() {
   }, [company])
 
   const alreadyRegistered = Boolean(company?.companyName)
-  const gstinLooksValid = gstin.length === 0 || gstin.length === 15
+  const gstinIssue = gstin ? gstinProblem(gstin) : null
+  // Don't complain about length while they're still typing.
+  const showGstinIssue = Boolean(gstinIssue) && (gstin.length >= 15 || gstinTouched)
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -162,13 +166,16 @@ function RegisterCompanyTab() {
       <Field label="GSTIN">
         <TextField
           value={gstin}
-          onChange={(e) => setGstin(e.target.value.toUpperCase())}
-          placeholder="22AAAAA0000A1Z5"
-          maxLength={15}
+          onChange={(e) => setGstin(cleanGstin(e.target.value))}
+          onBlur={() => setGstinTouched(true)}
+          placeholder="27AAPFU0939F1ZV"
+          maxLength={20}
+          aria-invalid={showGstinIssue}
+          aria-describedby="gstin-help"
         />
       </Field>
-      <p className={`-mt-3 text-xs text-center ${gstinLooksValid ? 'text-text-muted' : 'text-danger'}`}>
-        15-character GST identification number
+      <p id="gstin-help" className={`-mt-3 text-xs text-center ${showGstinIssue ? 'text-danger' : 'text-text-muted'}`}>
+        {showGstinIssue ? gstinIssue : 'Optional. 15-character GST identification number, checked for typos.'}
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -199,7 +206,7 @@ function RegisterCompanyTab() {
 
       <Button
         onClick={() => mutation.mutate()}
-        disabled={mutation.isPending || !companyName.trim()}
+        disabled={mutation.isPending || !companyName.trim() || Boolean(gstinIssue)}
         variant={alreadyRegistered ? 'primary' : 'secondary'}
         className={`self-center ${alreadyRegistered ? '' : 'bg-accent text-primary hover:opacity-90'}`}
       >
@@ -210,7 +217,9 @@ function RegisterCompanyTab() {
             : 'Register & Start Free Trial'}
       </Button>
       {mutation.isSuccess && <p className="text-sm text-success text-center">Saved.</p>}
-      {mutation.isError && <ErrorBanner message="Couldn't save your company profile. Try again." />}
+      {mutation.isError && (
+        <ErrorBanner message={apiErrorMessage(mutation.error, "Couldn't save your company profile. Try again.")} />
+      )}
     </Card>
   )
 }

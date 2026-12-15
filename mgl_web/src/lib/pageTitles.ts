@@ -18,6 +18,7 @@ const TITLES: [pattern: string, title: string][] = [
   ['/employer/jobs/:jobId', 'Edit job'],
   ['/employer/company', 'Company profile'],
   ['/employer/workers', 'Find workers'],
+  ['/employer/past-hires', 'Past hires'],
   ['/employer', 'Employer dashboard'],
   ['/admin/login', 'Admin sign in'],
   ['/admin/documents', 'Document review'],

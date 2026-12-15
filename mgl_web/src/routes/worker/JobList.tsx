@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { createJob, listJobs, lookupWorker, selectEmployerRole } from '../../api/client'
 import { filterJobs, loadJobFilter, saveJobFilter, TRADES } from '../../lib/jobFilters'
 import { usePageHead, SITE_URL } from '../../lib/seo'
+import { InvitesCard } from '../../components/InvitesCard'
 import { SignInPrompt } from '../../components/SignInPrompt'
 import { JobsLayout } from './JobsLayout'
 import { Badge } from '../../components/ui/Badge'
@@ -285,6 +286,7 @@ export function JobList() {
     <JobsLayout>
       <h1 className="text-2xl font-bold text-text mb-4">Worker App</h1>
 
+      <InvitesCard />
       <WorkerLookupBox />
 
       <div className="flex gap-2 mb-4">

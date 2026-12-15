@@ -237,3 +237,26 @@ export interface DigilockerStatus {
   last4: string | null
   nameMatch: boolean | null
 }
+
+/** A worker with at least one job this employer marked completed. */
+export interface PastHire {
+  workerProfileId: string
+  workerId: string | null
+  fullName: string
+  phone: string
+  skills: string[]
+  availability: string | null
+  jobsCompleted: number
+  lastJobTitle: string
+  lastCompletedAt: string
+  myLastRating: number | null
+  /** Open jobs this worker has already been invited to. */
+  invitedJobIds: string[]
+}
+
+/** An invite from an employer the worker finished a job for. */
+export interface WorkerInvite {
+  id: string
+  job: Job
+  invitedAt: string
+}
