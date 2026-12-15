@@ -20,6 +20,7 @@ const Dashboard = lazy(() => import('./routes/employer/Dashboard').then((m) => (
 const JobForm = lazy(() => import('./routes/employer/JobForm').then((m) => ({ default: m.JobForm })))
 const JobApplicants = lazy(() => import('./routes/employer/JobApplicants').then((m) => ({ default: m.JobApplicants })))
 const CompanyProfile = lazy(() => import('./routes/employer/EmployerPortal').then((m) => ({ default: m.CompanyProfile })))
+const PastHires = lazy(() => import('./routes/employer/PastHires').then((m) => ({ default: m.PastHires })))
 const EmployerPortal = lazy(() => import('./routes/employer/EmployerPortal').then((m) => ({ default: m.EmployerPortal })))
 const AdminLogin = lazy(() => import('./routes/admin/AdminLogin').then((m) => ({ default: m.AdminLogin })))
 const DocumentReview = lazy(() => import('./routes/admin/DocumentReview').then((m) => ({ default: m.DocumentReview })))
@@ -135,6 +136,14 @@ export default function App() {
         element={
           <EmployerRoute>
             <CompanyProfile />
+          </EmployerRoute>
+        }
+      />
+      <Route
+        path="/employer/past-hires"
+        element={
+          <EmployerRoute>
+            <PastHires />
           </EmployerRoute>
         }
       />

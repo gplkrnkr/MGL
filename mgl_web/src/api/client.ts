@@ -19,6 +19,8 @@ import type {
   WorkerSearchResult,
   WorkHistoryEntry,
   RatingSummary,
+  PastHire,
+  WorkerInvite,
 } from './types'
 
 // The session is an HttpOnly cookie the browser sends by itself: the site and the API share one
@@ -134,6 +136,18 @@ export const getMyEmployerRating = () => http.get<RatingSummary>('/api/employer/
 /** Signed-in workers only. */
 export const getEmployerRating = (jobId: string) =>
   http.get<RatingSummary>(`/api/jobs/${jobId}/employer-rating`).then((r) => r.data)
+
+// ---- Past hires and invites ----
+
+export const listPastHires = () => http.get<PastHire[]>('/api/employer/past-hires').then((r) => r.data)
+
+export const inviteToJob = (jobId: string, workerProfileId: string) =>
+  http.post(`/api/employer/jobs/${jobId}/invites`, { workerProfileId }).then((r) => r.data)
+
+export const listMyInvites = () => http.get<WorkerInvite[]>('/api/invites/me').then((r) => r.data)
+
+export const dismissInvite = (inviteId: string) =>
+  http.post(`/api/invites/${inviteId}/dismiss`).then(() => undefined)
 
 // ---- Resume (worker) ----
 
