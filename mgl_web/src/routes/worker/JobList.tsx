@@ -1,36 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { createJob, listJobs, selectEmployerRole } from '../../api/client'
+import { Link } from 'react-router-dom'
+import { listJobs } from '../../api/client'
 import { filterJobs, loadJobFilter, saveJobFilter, TRADES } from '../../lib/jobFilters'
 import { usePageHead, SITE_URL } from '../../lib/seo'
 import { InvitesCard } from '../../components/InvitesCard'
 import { SignInPrompt } from '../../components/SignInPrompt'
 import { JobsLayout } from './JobsLayout'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
-import { Field } from '../../components/ui/Field'
-import { TextField } from '../../components/ui/TextField'
 import { useAuth } from '../../context/AuthContext'
 
-const SKILLS = [
-  'Mason',
-  'Electrician',
-  'Plumber',
-  'Carpenter',
-  'Housekeeping',
-  'Security',
-  'Driver',
-  'Welder',
-  'Painter',
-  'Helper',
-]
-
-type Tab = 'feed' | 'post'
-
-function JobFeedTab() {
+function JobFeed() {
   const { data: jobs, isLoading, isError } = useQuery({ queryKey: ['jobs'], queryFn: listJobs })
   const { profile } = useAuth()
   const [trade, setTrade] = useState(() => loadJobFilter().trade)
@@ -124,99 +106,7 @@ function JobFeedTab() {
   )
 }
 
-function PostJobTab() {
-  const { refresh } = useAuth()
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
-
-  const [title, setTitle] = useState('')
-  const [skill, setSkill] = useState('')
-  const [location, setLocation] = useState('')
-  const [monthlyWage, setMonthlyWage] = useState('')
-  const [vacancies, setVacancies] = useState('1')
-  const [isUrgent, setIsUrgent] = useState(false)
-
-  const postMutation = useMutation({
-    mutationFn: async () => {
-      await selectEmployerRole()
-      await refresh()
-      return createJob({
-        title: title.trim() || `${skill || 'Worker'} needed`,
-        skillsRequired: skill ? [skill] : [],
-        location,
-        wageMin: Number(monthlyWage) || 0,
-        wageMax: Number(monthlyWage) || 0,
-        wagePeriod: 'monthly',
-        openings: Number(vacancies) || 1,
-        isUrgent,
-      })
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['jobs'] })
-      navigate('/employer')
-    },
-  })
-
-  return (
-    <Card className="p-6 max-w-xl mx-auto flex flex-col gap-5">
-      <h2 className="text-lg font-bold text-primary text-center">Post a Job Requirement</h2>
-
-      <Field label="Job title (optional)">
-        <TextField value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Mason for 3-month project" />
-      </Field>
-
-      <Field label="Skill required">
-        <select
-          className="h-14 px-4 rounded-lg border border-border bg-background text-text focus:outline-none focus:border-primary"
-          value={skill}
-          onChange={(e) => setSkill(e.target.value)}
-        >
-          <option value="">Select skill</option>
-          {SKILLS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Location">
-          <TextField value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Chennai" />
-        </Field>
-        <Field label="Monthly wage (₹)">
-          <TextField
-            type="number"
-            value={monthlyWage}
-            onChange={(e) => setMonthlyWage(e.target.value)}
-            placeholder="e.g. 18000"
-          />
-        </Field>
-      </div>
-
-      <Field label="Vacancies">
-        <TextField type="number" min={1} value={vacancies} onChange={(e) => setVacancies(e.target.value)} />
-      </Field>
-
-      <label className="flex items-center gap-2 justify-center">
-        <input type="checkbox" checked={isUrgent} onChange={(e) => setIsUrgent(e.target.checked)} />
-        <span className="text-sm text-text">Urgent requirement</span>
-      </label>
-
-      <Button
-        onClick={() => postMutation.mutate()}
-        disabled={postMutation.isPending || !skill}
-        className="self-center bg-accent text-primary hover:opacity-90"
-      >
-        {postMutation.isPending ? 'Posting…' : 'Post Job Requirement'}
-      </Button>
-      {postMutation.isError && <ErrorBanner message="Couldn't post this job. Try again." />}
-    </Card>
-  )
-}
-
 export function JobList() {
-  const [tab, setTab] = useState<Tab>('feed')
   const { profile } = useAuth()
   const isWorker = !!profile && !profile.isEmployer
 
@@ -235,7 +125,7 @@ export function JobList() {
         <p className="text-text-muted mb-4">
           Browse open jobs. Sign in with your phone number to apply. It&apos;s free for workers.
         </p>
-        <JobFeedTab />
+        <JobFeed />
       </JobsLayout>
     )
   }
@@ -246,26 +136,12 @@ export function JobList() {
 
       <InvitesCard />
 
-      <div className="flex gap-2 mb-4">
-        <button
-          onClick={() => setTab('feed')}
-          className={`flex-1 h-12 rounded-lg font-semibold flex items-center justify-center gap-2 ${
-            tab === 'feed' ? 'bg-primary text-text-inverse' : 'bg-background border border-border text-text'
-          }`}
-        >
-          📋 Job Feed
-        </button>
-        <button
-          onClick={() => setTab('post')}
-          className={`flex-1 h-12 rounded-lg font-semibold flex items-center justify-center gap-2 ${
-            tab === 'post' ? 'bg-primary text-text-inverse' : 'bg-background border border-border text-text'
-          }`}
-        >
-          ➕ Post A Job
-        </button>
-      </div>
+      <JobFeed />
 
-      {tab === 'feed' ? <JobFeedTab /> : <PostJobTab />}
+      {/* One number, one role: posting a job from here would turn a worker into an employer (#102). */}
+      <p className="text-sm text-text-muted text-center mt-8">
+        Want to hire workers? Sign out, then use the employer sign-in with a different mobile number.
+      </p>
     </JobsLayout>
   )
 }
