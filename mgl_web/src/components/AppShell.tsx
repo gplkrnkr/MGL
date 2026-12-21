@@ -53,11 +53,10 @@ const allNavItems = [
     description: 'Match workers to jobs (demo)',
   },
   {
-    preview: true,
-    to: '/demo/gcc-overseas',
-    label: 'GCC Overseas',
+    to: '/worker/readiness',
+    label: 'Overseas Job Readiness',
     icon: '✈️',
-    description: 'Document readiness tracker (demo)',
+    description: 'Check which documents you need for a job in the Gulf, Malaysia or Japan',
   },
 ]
 
@@ -67,7 +66,7 @@ const allRoleTabs = [
   { label: 'Workers', icon: '👷', to: '/login', prefixes: ['/login', '/jobs', '/applications', '/profile'] },
   { label: 'Employers', icon: '🏢', to: '/employer/login', prefixes: ['/employer'] },
   { label: 'Government', icon: '🏛️', to: '/demo/govt-dashboard', prefixes: ['/demo/govt-dashboard'], preview: true },
-  { label: 'GCC', icon: '✈️', to: '/demo/gcc-overseas', prefixes: ['/demo/gcc-overseas'], preview: true },
+  { label: 'Abroad', icon: '✈️', to: '/worker/readiness', prefixes: ['/worker/readiness'] },
 ]
 
 const roleTabs = allRoleTabs.filter((tab) => showPreviews || !tab.preview)
@@ -85,6 +84,7 @@ export function AppShell({
 }) {
   const { pathname } = useLocation()
   const { profile, logout } = useAuth()
+  const isDemo = pathname.startsWith('/demo/')
 
   return (
     <div className="h-screen bg-page flex flex-col">
@@ -111,10 +111,12 @@ export function AppShell({
                 </Link>
               )
             })}
-            <span className="px-3 py-1.5 rounded-full text-sm font-semibold bg-success-light text-success flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-success inline-block" />
-              Backend Connected
-            </span>
+            {!isDemo && (
+              <span className="px-3 py-1.5 rounded-full text-sm font-semibold bg-success-light text-success flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-success inline-block" />
+                Backend Connected
+              </span>
+            )}
           </nav>
         </div>
       </header>
@@ -190,6 +192,15 @@ export function AppShell({
         </aside>
 
         <main className="flex-1 p-4 sm:p-6 overflow-y-auto">
+          {isDemo && (
+            <p
+              role="note"
+              className="mb-4 px-4 py-2 rounded-lg border border-warning bg-warning-light text-sm font-semibold text-text"
+            >
+              Sample screen: made-up data and simulated AI, not the live platform. Nothing here is
+              saved or sent anywhere.
+            </p>
+          )}
           {title && <h1 className="text-2xl font-bold text-text mb-1">{title}</h1>}
           {children}
         </main>

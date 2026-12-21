@@ -10,6 +10,10 @@ import {
 } from '../../api/client'
 import { DigilockerVerify } from '../../components/DigilockerVerify'
 import { PortalLayout } from '../../components/PortalLayout'
+import { DiscoverableCard } from '../../components/DiscoverableCard'
+import { DocumentsCard } from '../../components/DocumentsCard'
+import { ResumeCard } from '../../components/ResumeCard'
+import { WorkHistoryCard } from '../../components/WorkHistoryCard'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -17,6 +21,7 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Field } from '../../components/ui/Field'
 import { TextField } from '../../components/ui/TextField'
 import { useAuth } from '../../context/AuthContext'
+import { AVAILABILITY_OPTIONS } from '../../lib/availability'
 import { workerNavItems } from './nav'
 
 const STEPS = ['Basic Info', 'Location & Skill', 'ID Verification']
@@ -70,6 +75,7 @@ export function WorkerProfile() {
   const [locationDistrict, setLocationDistrict] = useState(profile?.location?.district ?? '')
   const [locationTown, setLocationTown] = useState(profile?.location?.town ?? '')
   const [locationPinCode, setLocationPinCode] = useState(profile?.location?.pinCode ?? '')
+  const [availability, setAvailability] = useState(profile?.availability ?? '')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const skills = skillsInput
@@ -81,6 +87,7 @@ export function WorkerProfile() {
     fullName,
     preferredLanguage,
     skills,
+    availability: availability || null,
     location:
       locationState || locationDistrict || locationTown || locationPinCode
         ? {
@@ -147,12 +154,31 @@ export function WorkerProfile() {
             onChange={(e) => setSkillsInput(e.target.value)}
             placeholder="construction, electrical, loading"
           />
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-text">When can you start a new job?</span>
+            <select
+              className="h-14 px-4 rounded-lg border border-border bg-background text-text focus:outline-none focus:border-primary"
+              value={availability}
+              onChange={(e) => setAvailability(e.target.value)}
+            >
+              <option value="">Not set</option>
+              {AVAILABILITY_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="w-fit">
             {saveMutation.isPending ? 'Saving…' : 'Save changes'}
           </Button>
           {saveMutation.isSuccess && <p className="text-sm text-success">Saved.</p>}
           {saveMutation.isError && <ErrorBanner message="Couldn't save your profile. Try again." />}
         </Card>
+        <WorkHistoryCard />
+        <ResumeCard />
+        <DocumentsCard />
+        <DiscoverableCard />
       </PortalLayout>
     )
   }

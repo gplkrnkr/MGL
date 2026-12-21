@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { API_BASE_URL } from '../lib/config'
 import { isSignedIn, markSignedOut } from '../lib/session'
+import type { Availability } from '../lib/availability'
 import type {
   AdminApplication,
   AgentWorkerInput,
@@ -10,11 +11,16 @@ import type {
   DigilockerStatus,
   Document,
   EmployerProfile,
+  Readiness,
   Job,
   Profile,
   RecentRegistration,
   TokenResponse,
   WorkerSearchResult,
+  WorkHistoryEntry,
+  RatingSummary,
+  PastHire,
+  WorkerInvite,
 } from './types'
 
 // The session is an HttpOnly cookie the browser sends by itself: the site and the API share one
@@ -103,6 +109,65 @@ export const uploadDocument = (docType: string, file: File) => {
   return http.post<Document>('/api/documents', form).then((r) => r.data)
 }
 
+export const deleteDocument = (id: string) => http.delete(`/api/documents/${id}`).then(() => undefined)
+
+export const getMyWorkHistory = () =>
+  http.get<WorkHistoryEntry[]>('/api/profile/me/work-history').then((r) => r.data)
+
+// ---- Ratings ----
+
+export interface RatingInput {
+  stars: number
+  tags: string[]
+}
+
+/** The worker rates the employer after a completed job. */
+export const rateEmployer = (applicationId: string, rating: RatingInput) =>
+  http.post<Application>(`/api/applications/${applicationId}/rating`, rating).then((r) => r.data)
+
+/** The employer rates the worker after a completed job. */
+export const rateWorker = (applicationId: string, rating: RatingInput) =>
+  http.post<Applicant>(`/api/employer/applications/${applicationId}/rating`, rating).then((r) => r.data)
+
+export const getMyWorkerRating = () => http.get<RatingSummary>('/api/profile/me/rating').then((r) => r.data)
+
+export const getMyEmployerRating = () => http.get<RatingSummary>('/api/employer/me/rating').then((r) => r.data)
+
+/** Signed-in workers only. */
+export const getEmployerRating = (jobId: string) =>
+  http.get<RatingSummary>(`/api/jobs/${jobId}/employer-rating`).then((r) => r.data)
+
+// ---- Past hires and invites ----
+
+export const listPastHires = () => http.get<PastHire[]>('/api/employer/past-hires').then((r) => r.data)
+
+export const inviteToJob = (jobId: string, workerProfileId: string) =>
+  http.post(`/api/employer/jobs/${jobId}/invites`, { workerProfileId }).then((r) => r.data)
+
+export const listMyInvites = () => http.get<WorkerInvite[]>('/api/invites/me').then((r) => r.data)
+
+export const dismissInvite = (inviteId: string) =>
+  http.post(`/api/invites/${inviteId}/dismiss`).then(() => undefined)
+
+// ---- Resume (worker) ----
+
+// Without a country the server uses the one the worker last saved, or the general Gulf list.
+export const getReadiness = (country?: string) =>
+  http
+    .get<Readiness>('/api/profile/me/readiness', { params: country ? { country } : undefined })
+    .then((r) => r.data)
+
+export const saveReadiness = (country: string, done: string[]) =>
+  http.put<Readiness>('/api/profile/me/readiness', { done }, { params: { country } }).then((r) => r.data)
+
+export const uploadResume = (file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  return http.post<Profile>('/api/profile/me/resume', form).then((r) => r.data)
+}
+
+export const deleteResume = () => http.delete<Profile>('/api/profile/me/resume').then((r) => r.data)
+
 // ---- Jobs (public / worker) ----
 
 export const listJobs = () => http.get<Job[]>('/api/jobs').then((r) => r.data)
@@ -143,6 +208,7 @@ export interface WorkerSearchParams {
   skill?: string
   location?: string
   verifiedOnly?: boolean
+  availability?: Availability | ''
 }
 
 export const searchWorkers = (params: WorkerSearchParams) =>
@@ -152,6 +218,7 @@ export const searchWorkers = (params: WorkerSearchParams) =>
         skill: params.skill || undefined,
         location: params.location || undefined,
         verified_only: params.verifiedOnly || undefined,
+        availability: params.availability || undefined,
       },
     })
     .then((r) => r.data)

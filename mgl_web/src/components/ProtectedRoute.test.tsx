@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminRoute, AgentRoute, EmployerRoute, WorkerRoute } from './ProtectedRoute'
 import { AuthProvider } from '../context/AuthContext'
@@ -35,12 +35,17 @@ const baseProfile: Profile = {
   updatedAt: '2026-01-01T00:00:00Z',
 }
 
+function WorkerLoginProbe() {
+  const { search } = useLocation()
+  return <div>worker login page {search}</div>
+}
+
 function renderAt(path: string, guarded: React.ReactNode) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <Routes>
-          <Route path="/login" element={<div>worker login page</div>} />
+          <Route path="/login" element={<WorkerLoginProbe />} />
           <Route path="/employer/login" element={<div>employer login page</div>} />
           <Route path="/admin/login" element={<div>admin login page</div>} />
           <Route path="/agent/login" element={<div>agent login page</div>} />
@@ -59,7 +64,14 @@ beforeEach(() => {
 describe('WorkerRoute', () => {
   it('redirects to /login when logged out', async () => {
     renderAt('/jobs', <WorkerRoute>content</WorkerRoute>)
-    await waitFor(() => expect(screen.getByText('worker login page')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/^worker login page/)).toBeInTheDocument())
+  })
+
+  it('sends a signed-out visitor back to the page they opened after sign-in', async () => {
+    renderAt('/worker/readiness', <WorkerRoute>content</WorkerRoute>)
+    await waitFor(() =>
+      expect(screen.getByText(/worker login page \?next=%2Fworker%2Freadiness$/)).toBeInTheDocument(),
+    )
   })
 
   it('shows a wrong-role message, not the worker pages, to an employer', async () => {

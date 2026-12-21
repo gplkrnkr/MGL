@@ -35,6 +35,12 @@ export interface Profile {
   isAgent: boolean
   /** True when a field agent registered this worker on their behalf. */
   registeredByAgent: boolean
+  /** "Let employers find me": opted in to employer worker search. Off by default. */
+  discoverable?: boolean
+  /** Signed download link to the worker's resume (PDF or .docx), or null if none. */
+  resumeUrl?: string | null
+  resumeFileName?: string | null
+  resumeUploadedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -63,8 +69,45 @@ export interface Application {
   applicationId: string
   jobId: string
   profileId: string
-  status: 'submitted' | 'under_review' | 'accepted' | 'rejected'
+  status: 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'completed'
   appliedAt: string
+  completedAt?: string | null
+  /** The worker's side of the ratings, once the job is completed. */
+  rating?: RatingState | null
+}
+
+export interface Rating {
+  stars: number
+  tags: string[]
+  createdAt: string
+}
+
+/** Revealed ratings only. */
+export interface RatingSummary {
+  average: number | null
+  count: number
+  tags: { tag: string; count: number }[]
+}
+
+/** The viewer's side of one completed job's ratings. */
+export interface RatingState {
+  canRate: boolean
+  rateBy: string | null
+  revealed: boolean
+  myRating: Rating | null
+  /** Only once revealed: both sides rated, or the 14 days ended. */
+  theirRating: Rating | null
+}
+
+/** A job the worker finished through MGL, as marked by the employer. */
+export interface WorkHistoryEntry {
+  applicationId: string
+  jobTitle: string
+  employerName: string
+  location: string
+  completedAt: string
+  /** The employer's rating of the worker for this job, once revealed. */
+  rating?: Rating | null
 }
 
 export interface Applicant {
@@ -75,9 +118,21 @@ export interface Applicant {
   appliedAt: string
   workerId: string | null
   fullName: string
-  phone: string
+  /** Contact masking: null until the employer accepts the application. */
+  phone: string | null
   skills: string[]
   verificationStatus: Profile['verificationStatus']
+  /** Null until accepted, like phone. */
+  resumeUrl?: string | null
+  resumeFileName?: string | null
+  /** The worker has a resume, shown once the employer accepts. */
+  hasResume?: boolean
+  /** Jobs this worker finished through MGL, newest first. */
+  workHistory?: WorkHistoryEntry[]
+  /** The worker's revealed ratings from employers. */
+  ratingSummary?: RatingSummary
+  /** This employer's side of the ratings for this job, once completed. */
+  rating?: RatingState | null
 }
 
 export interface EmployerProfile {
@@ -100,6 +155,34 @@ export interface RecentRegistration {
   verificationStatus: Profile['verificationStatus']
 }
 
+export interface ReadinessItem {
+  key: string
+  label: string
+  required: boolean
+  typicalTime: string
+  /** Extra guidance for this item, e.g. where to get it. */
+  note?: string | null
+  done: boolean
+}
+
+export interface ReadinessCountry {
+  code: string
+  name: string
+}
+
+export interface Readiness {
+  /** The destination this checklist is for, e.g. 'AE'; 'GCC' is the general Gulf list. */
+  country: string
+  countryName: string
+  intro: string
+  /** Every destination the worker can pick, default first. Missing from older servers. */
+  countries?: ReadinessCountry[]
+  items: ReadinessItem[]
+  /** 0-100; required items count double. Worked out by the server. */
+  score: number
+  updatedAt: string | null
+}
+
 export interface WorkerSearchResult {
   id: string
   workerId: string | null
@@ -108,6 +191,7 @@ export interface WorkerSearchResult {
   locationTown: string | null
   locationDistrict: string | null
   locationState: string | null
+  availability?: string | null
   verificationStatus: Profile['verificationStatus']
 }
 
@@ -152,4 +236,27 @@ export interface DigilockerStatus {
   verifiedAt: string | null
   last4: string | null
   nameMatch: boolean | null
+}
+
+/** A worker with at least one job this employer marked completed. */
+export interface PastHire {
+  workerProfileId: string
+  workerId: string | null
+  fullName: string
+  phone: string
+  skills: string[]
+  availability: string | null
+  jobsCompleted: number
+  lastJobTitle: string
+  lastCompletedAt: string
+  myLastRating: number | null
+  /** Open jobs this worker has already been invited to. */
+  invitedJobIds: string[]
+}
+
+/** An invite from an employer the worker finished a job for. */
+export interface WorkerInvite {
+  id: string
+  job: Job
+  invitedAt: string
 }
