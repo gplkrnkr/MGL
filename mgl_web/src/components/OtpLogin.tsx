@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { isAxiosError } from 'axios'
 import { phoneAuthErrorMessage, sendCode } from '../lib/phoneAuth'
 import { WrongRoleError } from '../lib/roleError'
 import { Button } from './ui/Button'
@@ -22,12 +23,16 @@ export function OtpLogin({ heading, subheading, onVerify, onSuccess }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const confirmCode = useRef<((code: string) => Promise<string>) | null>(null)
+  // Firebase accepts each code once. Kept so that trying again after a server error doesn't need a
+  // new SMS.
+  const confirmed = useRef<{ code: string; idToken: string } | null>(null)
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
     setBusy(true)
     try {
+      confirmed.current = null
       confirmCode.current = await sendCode(phone, RECAPTCHA_CONTAINER_ID)
       setStep('otp')
     } catch (err) {
@@ -47,7 +52,8 @@ export function OtpLogin({ heading, subheading, onVerify, onSuccess }: Props) {
     setBusy(true)
     let idToken: string
     try {
-      idToken = await confirmCode.current(code)
+      idToken = confirmed.current?.code === code ? confirmed.current.idToken : await confirmCode.current(code)
+      confirmed.current = { code, idToken }
     } catch (err) {
       setError(phoneAuthErrorMessage(err))
       setBusy(false)
@@ -57,11 +63,10 @@ export function OtpLogin({ heading, subheading, onVerify, onSuccess }: Props) {
       await onVerify(idToken)
       onSuccess()
     } catch (err) {
-      setError(
-        err instanceof WrongRoleError
-          ? err.message
-          : 'Signed in, but the server could not start your session. Please try again.',
-      )
+      if (err instanceof WrongRoleError) setError(err.message)
+      else if (isAxiosError(err) && err.response?.status === 429)
+        setError('Too many attempts. Please wait a few minutes and try again.')
+      else setError('Signed in, but the server could not start your session. Please try again.')
     } finally {
       setBusy(false)
     }
