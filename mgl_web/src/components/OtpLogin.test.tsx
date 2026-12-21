@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AxiosError, type AxiosResponse } from 'axios'
 import { OtpLogin } from './OtpLogin'
 import * as phoneAuth from '../lib/phoneAuth'
 
@@ -66,5 +67,28 @@ describe('OtpLogin', () => {
     fireEvent.change(await screen.findByLabelText('OTP code'), { target: { value: '123456' } })
     fireEvent.click(screen.getByRole('button', { name: 'Verify & continue' }))
     expect(await screen.findByText(/server could not start your session/)).toBeInTheDocument()
+  })
+
+  it('can try again after a server error without a new code', async () => {
+    const onVerify = vi.fn().mockRejectedValueOnce(new Error('500')).mockResolvedValue(undefined)
+    const { onSuccess } = renderLogin(onVerify)
+    await requestCode()
+    fireEvent.change(await screen.findByLabelText('OTP code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verify & continue' }))
+    await screen.findByText(/server could not start your session/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verify & continue' }))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(onVerify).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks someone who tried too often to wait', async () => {
+    const tooMany = new AxiosError('429', undefined, undefined, undefined, { status: 429 } as AxiosResponse)
+    renderLogin(vi.fn().mockRejectedValue(tooMany))
+    await requestCode()
+    fireEvent.change(await screen.findByLabelText('OTP code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verify & continue' }))
+    expect(await screen.findByText(/Please wait a few minutes/)).toBeInTheDocument()
   })
 })
