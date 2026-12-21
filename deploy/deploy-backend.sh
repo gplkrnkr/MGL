@@ -30,6 +30,10 @@ done
 say "Backend: $mode on $MGL_SSH_HOST"
 remote "$mode" "$backup" "$MGL_SITE_URL" <<'REMOTE'
 set -Eeuo pipefail
+# This script reaches the server on stdin, and `docker compose exec` and `run` read stdin too: they
+# would swallow the lines after them, and the deploy would stop early and still report success.
+# So it's one function, read in full before it runs, with nothing on its stdin.
+main() {
 mode=$1; backup=$2; site=$3
 cd ~/be/mgl_backend
 
@@ -133,4 +137,6 @@ echo "Deployed $new (was $old)."
 echo "Roll back with:  $rollback"
 [ -z "$dump" ] || echo "Database dump from before this deploy: $dump"
 [ "$migrations" = 0 ] || echo "Migrations ran: rolling back the code doesn't undo them (alembic downgrade, or restore the dump)."
+}
+main "$@" </dev/null
 REMOTE
