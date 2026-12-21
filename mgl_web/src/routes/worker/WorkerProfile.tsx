@@ -3,7 +3,6 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   completeRegistration,
-  getRecentRegistrations,
   listDocuments,
   updateMyProfile,
   uploadDocument,
@@ -124,12 +123,6 @@ export function WorkerProfile() {
   const uploadMutation = useMutation({
     mutationFn: (file: File) => uploadDocument('id_proof', file),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['documents'] }),
-  })
-
-  const recentRegistrationsQuery = useQuery({
-    queryKey: ['recent-registrations'],
-    queryFn: getRecentRegistrations,
-    enabled: !profile?.workerId,
   })
 
   if (!profile) return null
@@ -322,28 +315,6 @@ export function WorkerProfile() {
             </>
           )}
         </Card>
-
-        {recentRegistrationsQuery.data && recentRegistrationsQuery.data.length > 0 && (
-          <div className="mt-8">
-            <p className="text-xs font-bold tracking-widest text-text-muted uppercase text-center mb-3">
-              Recent registrations
-            </p>
-            <div className="flex flex-col gap-2">
-              {recentRegistrationsQuery.data.map((r, i) => (
-                <Card key={i} className="flex items-center justify-between gap-4">
-                  <div>
-                    <span className="font-semibold text-text">{r.displayName}</span>
-                    <span className="text-sm text-text-muted">
-                      {' '}
-                      {[r.skill, r.locationState].filter(Boolean).join(' · ')}
-                    </span>
-                  </div>
-                  <Badge status={r.verificationStatus} />
-                </Card>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </PortalLayout>
   )

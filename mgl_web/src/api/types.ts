@@ -148,13 +148,6 @@ export interface EmployerProfile {
   createdAt: string
 }
 
-export interface RecentRegistration {
-  displayName: string
-  skill: string | null
-  locationState: string | null
-  verificationStatus: Profile['verificationStatus']
-}
-
 export interface ReadinessItem {
   key: string
   label: string

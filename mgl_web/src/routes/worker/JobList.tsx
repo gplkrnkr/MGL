@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createJob, listJobs, lookupWorker, selectEmployerRole } from '../../api/client'
+import { createJob, listJobs, selectEmployerRole } from '../../api/client'
 import { filterJobs, loadJobFilter, saveJobFilter, TRADES } from '../../lib/jobFilters'
 import { usePageHead, SITE_URL } from '../../lib/seo'
 import { InvitesCard } from '../../components/InvitesCard'
@@ -215,48 +215,6 @@ function PostJobTab() {
   )
 }
 
-function WorkerLookupBox() {
-  const [workerId, setWorkerId] = useState('')
-
-  const lookupMutation = useMutation({
-    mutationFn: () => lookupWorker(workerId.trim()),
-  })
-
-  return (
-    <Card className="mb-4 bg-primary-light border-primary/20">
-      <p className="text-sm font-semibold text-primary text-center mb-2">
-        🔍 Look up a registered worker by MGL ID
-      </p>
-      <div className="flex gap-2">
-        <TextField
-          value={workerId}
-          onChange={(e) => setWorkerId(e.target.value)}
-          placeholder="e.g. MGL/KA/BEN/04821"
-          className="flex-1"
-        />
-        <Button onClick={() => lookupMutation.mutate()} disabled={!workerId.trim() || lookupMutation.isPending}>
-          {lookupMutation.isPending ? 'Looking…' : 'Look Up'}
-        </Button>
-      </div>
-      {lookupMutation.isError && (
-        <p className="text-sm text-danger mt-2 text-center">No worker found with that ID.</p>
-      )}
-      {lookupMutation.isSuccess && (
-        <div className="flex items-center justify-between gap-4 mt-3 bg-background rounded-lg p-3">
-          <div>
-            <span className="font-semibold text-text">{lookupMutation.data.displayName}</span>
-            <span className="text-sm text-text-muted">
-              {' '}
-              {[lookupMutation.data.skill, lookupMutation.data.locationState].filter(Boolean).join(' · ')}
-            </span>
-          </div>
-          <Badge status={lookupMutation.data.verificationStatus} />
-        </div>
-      )}
-    </Card>
-  )
-}
-
 export function JobList() {
   const [tab, setTab] = useState<Tab>('feed')
   const { profile } = useAuth()
@@ -287,7 +245,6 @@ export function JobList() {
       <h1 className="text-2xl font-bold text-text mb-4">Worker App</h1>
 
       <InvitesCard />
-      <WorkerLookupBox />
 
       <div className="flex gap-2 mb-4">
         <button
