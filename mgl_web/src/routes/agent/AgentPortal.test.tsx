@@ -12,7 +12,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
   listMyRegistrations: vi.fn(),
   registerWorker: vi.fn(),
 }))
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ profile: { fullName: 'Agent A', phone: '+919800000001' }, logout: vi.fn() }),
 }))
 

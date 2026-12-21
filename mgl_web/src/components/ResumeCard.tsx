@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { apiErrorMessage, deleteResume, uploadResume } from '../api/client'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { fileHref, MAX_RESUME_MB, RESUME_ACCEPT, resumeFileProblem } from '../lib/resume'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'

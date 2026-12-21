@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { apiErrorMessage, getReadiness, saveReadiness } from '../../api/client'
 import { PortalLayout } from '../../components/PortalLayout'
 import { Button } from '../../components/ui/Button'
@@ -26,9 +26,13 @@ export function OverseasReadiness() {
   })
   const [done, setDone] = useState<Set<string>>(new Set())
 
-  useEffect(() => {
-    if (query.data) setDone(new Set(query.data.items.filter((i) => i.done).map((i) => i.key)))
-  }, [query.data])
+  // Take the saved ticks while rendering, not in an effect: an effect runs after the page has
+  // already been drawn once with nothing ticked and a score of 0%.
+  const [loaded, setLoaded] = useState<typeof query.data>(undefined)
+  if (query.data && query.data !== loaded) {
+    setLoaded(query.data)
+    setDone(new Set(query.data.items.filter((i) => i.done).map((i) => i.key)))
+  }
 
   const saveMutation = useMutation({
     mutationFn: ({ code, keys }: { code: string; keys: string[] }) => saveReadiness(code, keys),

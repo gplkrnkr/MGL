@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider, useAuth } from './AuthContext'
+import { AuthProvider } from './AuthContext'
+import { useAuth } from './useAuth'
 import { isSignedIn, markSignedIn, markSignedOut } from '../lib/session'
 import * as apiClient from '../api/client'
 import type { Profile } from '../api/types'

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { apiErrorMessage, updateMyProfile } from '../api/client'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { Card } from './ui/Card'
 import { ErrorBanner } from './ui/ErrorBanner'
 

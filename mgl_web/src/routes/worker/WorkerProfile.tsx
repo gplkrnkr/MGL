@@ -19,7 +19,7 @@ import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Field } from '../../components/ui/Field'
 import { TextField } from '../../components/ui/TextField'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { AVAILABILITY_OPTIONS } from '../../lib/availability'
 import { workerNavItems } from './nav'
 
