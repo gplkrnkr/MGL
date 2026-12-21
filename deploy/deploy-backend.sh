@@ -132,6 +132,11 @@ docker images mgl-backend --format '{{.CreatedAt}}|{{.Repository}}:{{.Tag}}' | s
   | cut -d'|' -f2 | xargs -r docker rmi >/dev/null
 docker image prune -f >/dev/null
 
+# Keep the 10 newest dumps made by deploys. Dumps made by hand (any other name) are left alone.
+# The names start with a UTC time, so sorting by name sorts by age.
+find ~/backups -maxdepth 1 -type f -name 'mgl-[0-9]*-pre-*.dump' | sort -r | tail -n +11 \
+  | while read -r old_dump; do rm -f -- "$old_dump"; echo "Removed old dump $(basename "$old_dump")"; done
+
 echo
 echo "Deployed $new (was $old)."
 echo "Roll back with:  $rollback"
