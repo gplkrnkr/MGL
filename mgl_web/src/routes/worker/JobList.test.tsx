@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { JobList } from './JobList'
 import { AuthProvider } from '../../context/AuthContext'
 import * as apiClient from '../../api/client'
-import type { Job } from '../../api/types'
+import { markSignedIn } from '../../lib/session'
+import type { Job, Profile } from '../../api/types'
 
 vi.mock('../../api/client')
 
@@ -86,5 +87,25 @@ describe('public job list', () => {
     expect(within(dialog).getByRole('link', { name: 'Just view the job' })).toHaveAttribute('href', '/jobs/m1')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('job list for a signed-in worker', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    localStorage.clear()
+    vi.mocked(apiClient.listJobs).mockResolvedValue(jobs)
+    vi.mocked(apiClient.listMyInvites).mockResolvedValue([])
+    // A new sign-up: no MGL ID yet, so the backend would still let this number become an employer.
+    vi.mocked(apiClient.getMyProfile).mockResolvedValue({ id: 'w1', isEmployer: false, workerId: null } as Profile)
+    markSignedIn()
+  })
+
+  it('shows the jobs but no way to post one, which would turn the worker into an employer', async () => {
+    renderList()
+    expect(await screen.findByText(/Want to hire workers\?/)).toBeInTheDocument()
+    expect(await screen.findByText('Mason for apartment')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /post/i })).not.toBeInTheDocument()
+    expect(apiClient.selectEmployerRole).not.toHaveBeenCalled()
   })
 })
