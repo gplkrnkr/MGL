@@ -19,6 +19,12 @@ Deploy the backend first when a website change depends on it.
 
 ## On the server
 
-- Backend: `~/be/mgl_backend`, Docker Compose. The 3 newest rollback images are kept as `mgl-backend:rollback-<commit>`. Dumps go to `~/backups` and are never deleted by the script.
+- Backend: `~/be/mgl_backend`, Docker Compose. The 3 newest rollback images are kept as `mgl-backend:rollback-<commit>`. Dumps go to `~/backups`; the script keeps the 10 newest it made (`mgl-<UTC time>-pre-<commit>.dump`) and never touches other files there.
 - Website: releases in `/var/www/releases/<UTC time>-site`, and `/var/www/mgl-site` points to the live one. The 3 newest are kept, plus the live and previous ones. The backend reads the live release for the job pages, so it is never deleted.
 - nginx configs: `deploy/nginx/` mirrors the live ones. The scripts don't change nginx.
+
+After changing something on the server by hand:
+
+- Don't leave copies of `.env` behind. They hold live secrets.
+- Keep test files and exports out of the backend checkout.
+- Name a dump made by hand differently from the ones above if it must be kept.
