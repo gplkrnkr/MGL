@@ -22,6 +22,18 @@ const company: EmployerProfile = {
   createdAt: '2026-12-15T00:00:00Z',
 }
 
+function renderPage() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <AuthProvider>
+          <CompanyProfile />
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
 describe('CompanyProfile', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -35,15 +47,7 @@ describe('CompanyProfile', () => {
       stored = { ...stored, ...payload, city: 'Mysuru (stored)' }
       return stored
     })
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
-          <AuthProvider>
-            <CompanyProfile />
-          </AuthProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    )
+    renderPage()
 
     const city = await screen.findByDisplayValue('Bengaluru')
     expect(screen.getByDisplayValue('Prestige')).toBeInTheDocument()
@@ -63,5 +67,13 @@ describe('CompanyProfile', () => {
     )
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Mysuru (stored)')).toBeInTheDocument()
+  })
+
+  it('promises no trial, plan or price to a new employer', async () => {
+    vi.mocked(apiClient.getEmployerProfile).mockResolvedValue({ ...company, companyName: '' })
+    const { container } = renderPage()
+    expect(await screen.findByDisplayValue('Bengaluru')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Register company' })).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/trial|₹|pricing|subscription/i)
   })
 })
