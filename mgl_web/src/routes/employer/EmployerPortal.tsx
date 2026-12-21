@@ -217,7 +217,7 @@ function RegisterCompanyTab() {
           ? 'Saving…'
           : alreadyRegistered
             ? 'Save changes'
-            : 'Register & Start Free Trial'}
+            : 'Register company'}
       </Button>
       {mutation.isSuccess && <p className="text-sm text-success text-center">Saved.</p>}
       {mutation.isError && (
