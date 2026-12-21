@@ -14,7 +14,6 @@ import type {
   Readiness,
   Job,
   Profile,
-  RecentRegistration,
   TokenResponse,
   WorkerSearchResult,
   WorkHistoryEntry,
@@ -89,14 +88,6 @@ export const getDigilockerStatus = () =>
 
 export const startDigilockerVerification = () =>
   http.post<{ authorizeUrl: string }>('/api/digilocker/start').then((r) => r.data.authorizeUrl)
-
-export const getRecentRegistrations = () =>
-  http.get<RecentRegistration[]>('/api/profile/recent-registrations').then((r) => r.data)
-
-export const lookupWorker = (workerId: string) =>
-  http
-    .get<RecentRegistration>('/api/profile/lookup', { params: { worker_id: workerId } })
-    .then((r) => r.data)
 
 // ---- Documents ----
 
