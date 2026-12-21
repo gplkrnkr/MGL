@@ -13,7 +13,7 @@ vi.mock('../api/client', async (importOriginal) => ({
 }))
 
 const auth = vi.hoisted(() => ({ profile: null as Partial<Profile> | null, refresh: vi.fn() }))
-vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
+vi.mock('../context/useAuth', () => ({ useAuth: () => auth }))
 
 function renderCard() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })

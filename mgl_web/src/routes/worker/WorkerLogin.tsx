@@ -1,7 +1,7 @@
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { OtpLogin } from '../../components/OtpLogin'
 import { PublicLayout } from '../../components/PublicLayout'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { safeNext } from '../../lib/next'
 
 export function WorkerLogin() {

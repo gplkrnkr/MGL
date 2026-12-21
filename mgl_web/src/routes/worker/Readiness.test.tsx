@@ -12,7 +12,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
   getReadiness: vi.fn(),
   saveReadiness: vi.fn(),
 }))
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ profile: { phone: '+919800000001' }, logout: vi.fn() }),
 }))
 
@@ -88,6 +88,21 @@ describe('OverseasReadiness page', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent('Medical fitness certificate')
     // Nothing changed yet, so there's nothing to save.
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('never draws the saved checklist with a score of 0% first', async () => {
+    vi.mocked(apiClient.getReadiness).mockResolvedValue(readiness(['passport']))
+    const { container } = renderPage()
+    const drawn: string[] = []
+    const observer = new MutationObserver(() => {
+      const score = container.querySelector('[data-testid="readiness-score"]')?.textContent
+      if (score) drawn.push(score)
+    })
+    observer.observe(container, { childList: true, subtree: true, characterData: true })
+
+    await screen.findByText('40%')
+    observer.disconnect()
+    expect(new Set(drawn)).toEqual(new Set(['40%']))
   })
 
   it('updates the score as boxes are ticked and saves them', async () => {

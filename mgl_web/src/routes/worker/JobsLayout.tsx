@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { PortalLayout } from '../../components/PortalLayout'
 import { PublicLayout } from '../../components/PublicLayout'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { workerNavItems } from './nav'
 
 /**

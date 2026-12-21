@@ -1,20 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { getMyProfile, logoutSession, selectEmployerRole, verifyFirebaseToken } from '../api/client'
 import axios from 'axios'
 import { dropLegacyToken, isSignedIn, markSignedIn, markSignedOut } from '../lib/session'
 import { WrongRoleError } from '../lib/roleError'
 import type { Profile } from '../api/types'
-
-interface AuthContextValue {
-  profile: Profile | null
-  loading: boolean
-  loginAsWorker: (firebaseIdToken: string) => Promise<Profile>
-  loginAsEmployer: (firebaseIdToken: string) => Promise<Profile>
-  logout: () => Promise<void>
-  refresh: () => Promise<Profile | null>
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+import { AuthContext } from './useAuth'
 
 /** Ends the session: the backend clears its HttpOnly cookie, the browser drops the hint. */
 async function endSession(): Promise<void> {
@@ -26,33 +16,34 @@ async function endSession(): Promise<void> {
   }
 }
 
+/** Who is signed in. If the backend won't say, the session is over. */
+async function fetchProfile(): Promise<Profile | null> {
+  try {
+    return await getMyProfile()
+  } catch {
+    await endSession()
+    return null
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
+  // Signed-out visitors have nothing to wait for.
+  const [loading, setLoading] = useState(isSignedIn)
 
   const refresh = async (): Promise<Profile | null> => {
-    if (!isSignedIn()) {
-      setProfile(null)
-      setLoading(false)
-      return null
-    }
-    try {
-      const me = await getMyProfile()
-      setProfile(me)
-      return me
-    } catch {
-      await endSession()
-      setProfile(null)
-      return null
-    } finally {
-      setLoading(false)
-    }
+    const me = isSignedIn() ? await fetchProfile() : null
+    setProfile(me)
+    return me
   }
 
   useEffect(() => {
     dropLegacyToken()
-    refresh()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!isSignedIn()) return
+    void fetchProfile().then((me) => {
+      setProfile(me)
+      setLoading(false)
+    })
   }, [])
 
   const loginAsWorker = async (firebaseIdToken: string) => {
@@ -96,10 +87,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
-  return ctx
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { apiErrorMessage, getEmployerProfile, searchWorkers, updateEmployerProfile } from '../../api/client'
 import { PortalLayout } from '../../components/PortalLayout'
 import { Badge } from '../../components/ui/Badge'
@@ -8,6 +8,7 @@ import { Card } from '../../components/ui/Card'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Field } from '../../components/ui/Field'
 import { TextField } from '../../components/ui/TextField'
+import type { EmployerProfile } from '../../api/types'
 import { AVAILABILITY_OPTIONS, availabilityLabel, type Availability } from '../../lib/availability'
 import { cleanGstin, gstinProblem } from '../../lib/gstin'
 import { employerNavItems } from './nav'
@@ -111,6 +112,17 @@ function SearchWorkersTab() {
   )
 }
 
+const companyValues = (company?: EmployerProfile) => ({
+  companyName: company?.companyName ?? '',
+  companyDescription: company?.companyDescription ?? '',
+  website: company?.website ?? '',
+  gstin: company?.gstin ?? '',
+  contactName: company?.contactName ?? '',
+  contactPhone: company?.contactPhone ?? '',
+  city: company?.city ?? '',
+})
+type CompanyValues = ReturnType<typeof companyValues>
+
 function RegisterCompanyTab() {
   const queryClient = useQueryClient()
   const { data: company, isError } = useQuery({
@@ -118,26 +130,12 @@ function RegisterCompanyTab() {
     queryFn: getEmployerProfile,
   })
 
-  const [companyName, setCompanyName] = useState('')
-  const [companyDescription, setCompanyDescription] = useState('')
-  const [website, setWebsite] = useState('')
-  const [gstin, setGstin] = useState('')
+  // Only what the employer changed. Everything else follows the saved profile.
+  const [edits, setEdits] = useState<Partial<CompanyValues>>({})
+  const values: CompanyValues = { ...companyValues(company), ...edits }
+  const set = (change: Partial<CompanyValues>) => setEdits((current) => ({ ...current, ...change }))
+  const { companyName, companyDescription, website, gstin, contactName, contactPhone, city } = values
   const [gstinTouched, setGstinTouched] = useState(false)
-  const [contactName, setContactName] = useState('')
-  const [contactPhone, setContactPhone] = useState('')
-  const [city, setCity] = useState('')
-
-  useEffect(() => {
-    if (company) {
-      setCompanyName(company.companyName)
-      setCompanyDescription(company.companyDescription)
-      setWebsite(company.website ?? '')
-      setGstin(company.gstin ?? '')
-      setContactName(company.contactName ?? '')
-      setContactPhone(company.contactPhone ?? '')
-      setCity(company.city ?? '')
-    }
-  }, [company])
 
   const alreadyRegistered = Boolean(company?.companyName)
   const gstinIssue = gstin ? gstinProblem(gstin) : null
@@ -145,9 +143,14 @@ function RegisterCompanyTab() {
   const showGstinIssue = Boolean(gstinIssue) && (gstin.length >= 15 || gstinTouched)
 
   const mutation = useMutation({
-    mutationFn: () =>
-      updateEmployerProfile({ companyName, companyDescription, website, gstin, contactName, contactPhone, city }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employer-me'] }),
+    mutationFn: (submitted: { values: CompanyValues; edits: Partial<CompanyValues> }) =>
+      updateEmployerProfile(submitted.values),
+    onSuccess: (saved, submitted) => {
+      queryClient.setQueryData(['employer-me'], saved)
+      void queryClient.invalidateQueries({ queryKey: ['employer-me'] })
+      // Keep anything typed while the save was on its way.
+      setEdits((current) => (current === submitted.edits ? {} : current))
+    },
   })
 
   return (
@@ -158,7 +161,7 @@ function RegisterCompanyTab() {
       <Field label="Company name">
         <TextField
           value={companyName}
-          onChange={(e) => setCompanyName(e.target.value)}
+          onChange={(e) => set({ companyName: e.target.value })}
           placeholder="e.g. Prestige Constructions Pvt Ltd"
         />
       </Field>
@@ -166,7 +169,7 @@ function RegisterCompanyTab() {
       <Field label="GSTIN">
         <TextField
           value={gstin}
-          onChange={(e) => setGstin(cleanGstin(e.target.value))}
+          onChange={(e) => set({ gstin: cleanGstin(e.target.value) })}
           onBlur={() => setGstinTouched(true)}
           placeholder="27AAPFU0939F1ZV"
           maxLength={20}
@@ -180,15 +183,15 @@ function RegisterCompanyTab() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Contact name">
-          <TextField value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="HR Manager name" />
+          <TextField value={contactName} onChange={(e) => set({ contactName: e.target.value })} placeholder="HR Manager name" />
         </Field>
         <Field label="Phone">
-          <TextField value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+91…" />
+          <TextField value={contactPhone} onChange={(e) => set({ contactPhone: e.target.value })} placeholder="+91…" />
         </Field>
       </div>
 
       <Field label="City">
-        <TextField value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Bengaluru" />
+        <TextField value={city} onChange={(e) => set({ city: e.target.value })} placeholder="e.g. Bengaluru" />
       </Field>
 
       <label className="flex flex-col gap-1">
@@ -196,17 +199,17 @@ function RegisterCompanyTab() {
         <textarea
           className="min-h-28 px-4 py-2 rounded-lg border border-border bg-background text-text focus:outline-none focus:border-primary"
           value={companyDescription}
-          onChange={(e) => setCompanyDescription(e.target.value)}
+          onChange={(e) => set({ companyDescription: e.target.value })}
         />
       </label>
 
       <Field label="Website">
-        <TextField value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://…" />
+        <TextField value={website} onChange={(e) => set({ website: e.target.value })} placeholder="https://…" />
       </Field>
 
       <Button
-        onClick={() => mutation.mutate()}
-        disabled={mutation.isPending || !companyName.trim() || Boolean(gstinIssue)}
+        onClick={() => mutation.mutate({ values, edits })}
+        disabled={mutation.isPending || !company || !companyName.trim() || Boolean(gstinIssue)}
         variant={alreadyRegistered ? 'primary' : 'secondary'}
         className={`self-center ${alreadyRegistered ? '' : 'bg-accent text-primary hover:opacity-90'}`}
       >
